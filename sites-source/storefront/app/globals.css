@@ -2197,14 +2197,15 @@ html[data-store-theme] {
 html[data-store-theme] body { min-height: 100dvh; background: transparent; }
 html[data-store-theme="professional"] { background: var(--theme-surface); }
 html[data-store-theme="profile"] { background: var(--theme-background); }
-html[data-store-theme="8bit"] {
-  background:
-    repeating-conic-gradient(color-mix(in srgb,var(--theme-accent) 10%,transparent) 0 25%,transparent 0 50%) 0 0 / 16px 16px,
-    linear-gradient(var(--theme-sky) 0 18%,var(--theme-background) 18% 42%,var(--theme-rack-tone) 42% 72%,var(--theme-background) 72%);
+/* A one-pixel Bayer texture lets the colors blend without visible bands. */
+:is(html[data-store-theme="8bit"], .store-loading[data-arcade]) {
+  --arcade-dither: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAN0lEQVR4nDXFoQEAIRDEwM0JFOoVigLovygKQGHyijGTJEttSab6lXqArnbgFHDV9i51AFsNkB/hGR1heWP6SQAAAABJRU5ErkJggg==");
+  background: var(--arcade-dither) repeat,
+    linear-gradient(180deg, var(--theme-sky), var(--theme-background) 38%,
+      var(--theme-rack-tone) 75%, var(--theme-background));
 }
 html[data-store-theme="8bit"] main:not(.admin-page) .hero {
-  background:
-    repeating-conic-gradient(color-mix(in srgb,var(--theme-ink) 8%,transparent) 0 25%,transparent 0 50%) 0 0 / 6px 6px,
-    linear-gradient(var(--theme-sky) 0 26%,color-mix(in srgb,var(--theme-sky) 75%,var(--theme-rack-tone)) 26% 46%,color-mix(in srgb,var(--theme-sky) 48%,var(--theme-rack-tone)) 46% 63%,var(--theme-rack-tone) 63%);
+  background: var(--arcade-dither) repeat,
+    linear-gradient(180deg, var(--theme-sky), var(--theme-rack-tone));
 }
 .arcade-landscape::after { display: none; }
