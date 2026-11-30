@@ -1,0 +1,10 @@
+Location names and codes: Philippine Statistics Authority, Philippine Standard
+Geographic Code (PSGC), 2Q 2026.
+https://psa.gov.ph/classification/psgc
+
+JSON packaging: Tenasia/ph-psgc, tag 2026-Q2.
+https://github.com/Tenasia/ph-psgc/tree/2026-Q2
+
+Postal code suggestions: PHLPost ZIP Code Locator. The data includes a subset of
+municipalities and postal districts. Checkout leaves unmatched codes editable.
+https://phlpost.gov.ph/zip-code-locator/

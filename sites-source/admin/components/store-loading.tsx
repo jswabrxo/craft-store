@@ -1,0 +1,34 @@
+import {fontSuggestions,googleFontUrl,parseGoogleFont} from '@/lib/theme-fonts';
+import type { CSSProperties } from 'react';
+
+const colors=['loading-background','loading-text-color','loading-star-color'] as const;
+const defaults=['#ffffff','#203f43','#397b72'];
+const stars=[[-124,-39],[-87,53],[-56,-66],[31,61],[76,-54],[126,35],[0,-76]];
+
+export function StoreLoading({error,theme,brand,onRetry,preview=false}: {
+  error?:string; theme?:Record<string,string>; brand?:string; onRetry?:()=>void; preview?:boolean;
+}) {
+  const style=Object.fromEntries(colors.map((key,index)=>{
+    const value=theme?.[key];
+    const fallback=index===0?undefined:theme?.[['','ink','accent'][index]];
+    return ['--'+key,[value,fallback].find(hex=>hex && /^#[0-9a-f]{6}$/i.test(hex))??defaults[index]];
+  })) as CSSProperties;
+  const arcade=theme?.layout==='8bit';
+  const role=theme?.['loading-font'];
+  const preset=fontSuggestions.find(font=>font.role===role);
+  const font=preset?parseGoogleFont(theme?.[role+'-google-font']||googleFontUrl(preset.name)):undefined;
+  if(font)style.fontFamily='"'+font.name+'", system-ui, sans-serif';
+  const image=theme?.['loading-background-image']?.trim();
+  const imageSrc=image && /^(https:\/\/|\/(?![\/\\]))[^\s\\]+$/iu.test(image) ? image : undefined;
+  return <div className={`store-loading${preview?' store-loading-preview':''}`} data-arcade={arcade||undefined} role={preview?undefined:error?'alert':'status'} style={style}>
+    {arcade&&!font&&<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"/>}
+    {font&&<link rel="stylesheet" href={font.url}/>}
+    {imageSrc&&<img className="loading-backdrop" src={imageSrc} alt=""/>}
+    <div className="loading-title"><strong style={font?{fontFamily:"inherit"}:arcade?{fontFamily:"Press Start 2P, monospace",fontSize:"clamp(.9rem, 4vw, 1.65rem)",lineHeight:1.65}:undefined}>{theme?.['loading-heading']?.trim()||brand||'ODD OBJECTS'}</strong>
+    {!error&&stars.map(([x,y],index)=><span key={index} aria-hidden="true" style={{
+      '--star-x':x+'px','--star-y':y+'px','--star-delay':index*115+'ms',
+    } as CSSProperties}>{arcade?'▪':'★'}</span>)}</div>
+    <p>{error||theme?.['loading-message']?.trim()||(arcade?'Loading cartridge…':'Opening the rack…')}</p>
+    {error&&onRetry&&<button type="button" onClick={onRetry}>Try again</button>}
+  </div>;
+}
