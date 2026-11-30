@@ -2188,15 +2188,20 @@ html[data-store-theme="8bit"] .product-page .shopping-help > summary {
 .store-loading[data-loading-theme="aero"] { background-image: radial-gradient(ellipse at 25% 24%,#b8e8f44d,transparent 46%),radial-gradient(ellipse at 78% 80%,#d5b9f43b,transparent 44%); }
 
 /* Paint the canvas, including the safe areas above and below the storefront. */
-html[data-store-theme] { min-height: 100%; background: var(--theme-background); }
-html[data-store-theme] body { min-height: 100dvh; }
+html[data-store-theme] {
+  min-height: 100%;
+  background: radial-gradient(ellipse at 12% 160px,#fff9,transparent 330px),
+    linear-gradient(color-mix(in srgb,var(--theme-background) 75%,var(--theme-surface)),
+      var(--theme-background) 520px,var(--theme-surface));
+}
+html[data-store-theme] body { min-height: 100dvh; background: transparent; }
+html[data-store-theme="professional"] { background: var(--theme-surface); }
+html[data-store-theme="profile"] { background: var(--theme-background); }
 html[data-store-theme="8bit"] {
   background:
     repeating-conic-gradient(color-mix(in srgb,var(--theme-accent) 10%,transparent) 0 25%,transparent 0 50%) 0 0 / 16px 16px,
     linear-gradient(var(--theme-sky) 0 18%,var(--theme-background) 18% 42%,var(--theme-rack-tone) 42% 72%,var(--theme-background) 72%);
-  background-attachment: fixed;
 }
-html[data-store-theme="8bit"] body { background: transparent; }
 html[data-store-theme="8bit"] main:not(.admin-page) .hero {
   background:
     repeating-conic-gradient(color-mix(in srgb,var(--theme-ink) 8%,transparent) 0 25%,transparent 0 50%) 0 0 / 6px 6px,
