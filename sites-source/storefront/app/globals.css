@@ -2197,15 +2197,31 @@ html[data-store-theme] {
 html[data-store-theme] body { min-height: 100dvh; background: transparent; }
 html[data-store-theme="professional"] { background: var(--theme-surface); }
 html[data-store-theme="profile"] { background: var(--theme-background); }
-/* A one-pixel Bayer texture lets the colors blend without visible bands. */
-:is(html[data-store-theme="8bit"], .store-loading[data-arcade]) {
-  --arcade-dither: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAN0lEQVR4nDXFoQEAIRDEwM0JFOoVigLovygKQGHyijGTJEttSab6lXqArnbgFHDV9i51AFsNkB/hGR1heWP6SQAAAABJRU5ErkJggg==");
-  background: var(--arcade-dither) repeat,
-    linear-gradient(180deg, var(--theme-sky), var(--theme-background) 38%,
-      var(--theme-rack-tone) 75%, var(--theme-background));
+/* A two-color ordered dither changes density in eight bands of 4px pixels. */
+:is(html[data-store-theme="8bit"], .store-loading[data-arcade], html[data-store-theme="8bit"] main:not(.admin-page) .hero) {
+  isolation: isolate;
+  background: var(--theme-sky, var(--loading-background));
 }
-html[data-store-theme="8bit"] main:not(.admin-page) .hero {
-  background: var(--arcade-dither) repeat,
-    linear-gradient(180deg, var(--theme-sky), var(--theme-rack-tone));
+html[data-store-theme="8bit"] { position: relative; }
+html[data-store-theme="8bit"] body { background: transparent; }
+:is(html[data-store-theme="8bit"], .store-loading[data-arcade], html[data-store-theme="8bit"] main:not(.admin-page) .hero)::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  pointer-events: none;
+  background: var(--theme-rack-tone, var(--loading-text-color));
+  filter: none;
+  mask: url("/images/arcade-dither.svg") 0 0 / 100% 100% no-repeat;
+  transform: none;
+  box-shadow: none;
+}
+.store-loading[data-arcade]::before { opacity: .32; }
+html[data-store-theme="8bit"]::before {
+  background: color-mix(in srgb, var(--theme-rack-tone) 78%, var(--theme-accent));
 }
 .arcade-landscape::after { display: none; }
