@@ -1,4 +1,5 @@
 'use client';
+import {themeBackground} from '@/lib/theme-backgrounds';
 
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -90,7 +91,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
       const control = target.closest('button:not(:disabled), .image-button, .nameplate a, .browse, .topbar > a, .product-page > a, .rack-drawer a');
       if (!control || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       control.getAnimations().filter(animation => animation.id === 'game-press').forEach(animation => animation.cancel());
-      control.animate([{ scale: '1' }, { scale: '.93', offset: .35 }, { scale: '1.045', offset: .68 }, { scale: '1' }],
+      control.animate([{ scale: '1' }, { scale: '.93', offset: .35 }, { scale: '1' }],
         { duration: 250, easing: 'ease-in-out', id: 'game-press' });
     }
     document.addEventListener('click', bounce, true);
@@ -106,13 +107,15 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty('--heading-family',family);
     document.documentElement.style.setProperty('--body-family',drop.body_font_key==='serif'?'Georgia,serif':drop.body_font_key==='monospace'?'ui-monospace,monospace':'Arial,sans-serif');
     const root=document.documentElement;
+    root.style.setProperty('--store-canvas',themeBackground(drop.theme));
+    if(drop.theme.layout==='8bit')root.style.setProperty('--arcade-hero',themeBackground(drop.theme,'hero'));
     root.dataset.storeTheme = drop.theme.layout ?? 'aero';
     const faces:FontFace[]=[];
     const links:HTMLLinkElement[]=[];
     let active=true;
     for(const key of ['heading','body','button','label'] as const){
-      const fallbackFont=drop.theme.layout==='8bit'&&key==='heading'
-        ? 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap'
+      const fallbackFont=drop.theme.layout==='8bit'&&(key==='heading'||key==='button'||key==='label')
+        ? googleFontUrl('Oxanium')
         : googleFontUrl(fontSuggestions.find(font=>font.role===key)!.name);
       const google=parseGoogleFont(drop.theme[key+'-google-font'] || fallbackFont);
       if(google){
@@ -130,6 +133,8 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
     document.title=plainStorefrontText(drop.brand_name)+' · '+plainStorefrontText(drop.title);
     return ()=>{
       delete root.dataset.storeTheme;
+      root.style.removeProperty('--store-canvas');
+      root.style.removeProperty('--arcade-hero');
       active=false;links.forEach(link=>link.remove());faces.forEach(face=>document.fonts.delete(face));
       for(const key of ['heading','body','button','label'])root.style.removeProperty('--'+key+'-family');
       for(const key of Object.keys(drop.theme))root.style.removeProperty('--theme-'+key);

@@ -68,7 +68,7 @@ export function PackagingPreview() {
   const confirmed=theme?.['packaging-confirmed']==='on';
   const items=(theme?.['packaging-items']||'Protective pouch\nCare card\nOuter mailer').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
   if(theme?.['packaging-visible']==='off')return null;
-  return <details className="shopping-help">
+  return <details className="shopping-help packaging-disclosure">
     <summary>Packaging preview</summary>
     <div className="shopping-help-body">
       <p>{confirmed?'Your parcel includes':'Proposed packaging set'}</p>

@@ -1,3 +1,4 @@
+import {themeBackground} from '@/lib/theme-backgrounds';
 import {fontSuggestions,googleFontUrl,parseGoogleFont} from '@/lib/theme-fonts';
 import type { CSSProperties } from 'react';
 
@@ -14,6 +15,7 @@ export function StoreLoading({error,theme,brand,onRetry,preview=false}: {
     return ['--'+key,[value,fallback].find(hex=>hex && /^#[0-9a-f]{6}$/i.test(hex))??defaults[index]];
   })) as CSSProperties;
   const arcade=theme?.layout==='8bit';
+  style.background=themeBackground(theme,'loading');
   const role=theme?.['loading-font'];
   const preset=fontSuggestions.find(font=>font.role===role);
   const font=preset?parseGoogleFont(theme?.[role+'-google-font']||googleFontUrl(preset.name)):undefined;
@@ -21,14 +23,14 @@ export function StoreLoading({error,theme,brand,onRetry,preview=false}: {
   const image=theme?.['loading-background-image']?.trim();
   const imageSrc=image && /^(https:\/\/|\/(?![\/\\]))[^\s\\]+$/iu.test(image) ? image : undefined;
   return <div className={`store-loading${preview?' store-loading-preview':''}`} data-arcade={arcade||undefined} role={preview?undefined:error?'alert':'status'} style={style}>
-    {arcade&&!font&&<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"/>}
+    {arcade&&!font&&<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&display=swap"/>}
     {font&&<link rel="stylesheet" href={font.url}/>}
     {imageSrc&&<img className="loading-backdrop" src={imageSrc} alt=""/>}
-    <div className="loading-title"><strong style={font?{fontFamily:"inherit"}:arcade?{fontFamily:"Press Start 2P, monospace",fontSize:"clamp(.9rem, 4vw, 1.65rem)",lineHeight:1.65}:undefined}>{theme?.['loading-heading']?.trim()||brand||'ODD OBJECTS'}</strong>
+    <div className="loading-title"><strong style={font?{fontFamily:"inherit"}:arcade?{fontFamily:"Oxanium, Arial, sans-serif",fontSize:"clamp(.9rem, 4vw, 1.65rem)",lineHeight:1.65}:undefined}>{theme?.['loading-heading']?.trim()||brand||'ODD OBJECTS'}</strong>
     {!error&&stars.map(([x,y],index)=><span key={index} aria-hidden="true" style={{
       '--star-x':x+'px','--star-y':y+'px','--star-delay':index*115+'ms',
     } as CSSProperties}>{arcade?'▪':'★'}</span>)}</div>
-    <p>{error||theme?.['loading-message']?.trim()||(arcade?'Loading cartridge…':'Opening the rack…')}</p>
+    <p>{error||theme?.['loading-message']?.trim()||(arcade?'Loading cartridge…':theme?.layout==='lost-found'?'Checking the lost-property ledger…':'Opening the rack…')}</p>
     {error&&onRetry&&<button type="button" onClick={onRetry}>Try again</button>}
   </div>;
 }

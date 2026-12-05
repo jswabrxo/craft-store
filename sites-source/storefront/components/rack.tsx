@@ -1,10 +1,11 @@
 'use client';
+import {closedDropArt} from '@/lib/closed-drop-art';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { LinkedCopy } from './linked-copy';
 import {StoreSupport} from './store-support';
 import { StoreLoading } from '@/components/store-loading';
 import { productPath } from '@/lib/catalog';
-import { ProfileComments, ProfilePost } from './profile-comments';
+import { ProfilePost } from './profile-comments';
 import {ShopChime} from './shop-chime';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -122,12 +123,21 @@ export default function Rack() {
   if (!catalog) return <StoreLoading error={catalogError} theme={loadingDrop?.theme} brand={loadingDrop?.title} onRetry={retryCatalog}/>;
   return <main className="mx-auto max-w-3xl">
     {drop && (!drop.is_active || Date.parse(drop.preorder_closes_at??'')<=Date.now()) &&
-      <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} navigate={scrollToSection}/>}
+      <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} artwork={drop.theme['closed-drop-image']} navigate={scrollToSection}/>}
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
     <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
     <header className="hero text-center">
+      {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
+        <span className="scrapbook-star">★</span>
+        <span className="scrapbook-note"><b>FOUND!</b><i>2009</i></span>
+        <span className="scrapbook-eye">◉</span>
+      </div>}
       {drop?.theme.layout==='8bit'&&<div className="arcade-landscape" aria-hidden="true"><i/><i/></div>}
+      {drop?.theme.layout==='8bit'&&<div className="arcade-sprites" aria-hidden="true">
+        <span>{arcadeSprite(['00100100','00011000','00111100','01111110','11011011','11111111','10100101','00111100'])}</span>
+        <span>{arcadeSprite(['00111100','01111110','11011011','11111111','11111111','11111111','11011011','10000001'])}</span>
+      </div>}
       {retro && <div className="profile-strip"><strong>{plainStorefrontText(drop.brand_name)}</strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
       {sari && <div className="tindahan-awning" aria-hidden="true"><i/><i/><i/></div>}
       <p className="eyebrow"><LinkedCopy text={drop?.hero_eyebrow??"Loading collection…"}/></p>
@@ -174,7 +184,6 @@ export default function Rack() {
     <section className="about-panel" id="about" tabIndex={-1} aria-labelledby="about-title">
       {retro ? <>
         <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
-        <ProfileComments/>
       </> : <>
         <h2 id="about-title" className="dynamic-title">About <LinkedCopy text={drop?.brand_name??'ODD OBJECTS'}/></h2>
         <p><LinkedCopy text={drop?.about_copy}/></p>
@@ -185,7 +194,13 @@ export default function Rack() {
   </main>;
 }
 
-function ClosedDropNotice({layout,navigate}:{layout?:string;navigate:(section:string)=>void}) {
+function arcadeSprite(rows: string[]) {
+  return <svg viewBox="0 0 8 8" width={32} height={32} shapeRendering="crispEdges" fill="currentColor">
+    {rows.map((row,y)=>Array.from(row,(pixel,x)=>pixel==='1'&&<rect key={x+8*y} x={x} y={y} width={1} height={1}/>))}
+  </svg>;
+}
+
+function ClosedDropNotice({layout,artwork,navigate}:{layout?:string;artwork?:string;navigate:(section:string)=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     if(location.hash && location.hash!=='#top')return;
@@ -193,14 +208,16 @@ function ClosedDropNotice({layout,navigate}:{layout?:string;navigate:(section:st
     if(panel && !panel.open)panel.showModal();
     return ()=>panel?.close();
   },[]);
-  const style=layout==='8bit'?'arcade':layout==='profile'?'jejemon':layout==='last-trip'||layout==='aero'?'retro':'clear';
-  const headline=style==='jejemon'?'oFfLiNe nA p0 :’) See u sa next drop.':(style==='retro'||style==='arcade')?'Session ended. Next drop loading…':'This drop is closed. You can still browse the archive or check your order.';
+  const style=layout==='lost-found'?'scrapbook':layout==='8bit'?'arcade':layout==='profile'?'jejemon':layout==='last-trip'||layout==='aero'?'retro':'clear';
+  const headline=style==='scrapbook'?'Back after recess.':style==='jejemon'?'oFfLiNe nA p0 :’) See u sa next drop.':(style==='retro'||style==='arcade')?'Session ended. Next drop loading…':'This drop is closed. You can still browse the archive or check your order.';
+  const image=closedDropArt(artwork);
   function go(section:string){
     dialog.current?.close();
     navigate(section);
   }
   return <dialog ref={dialog} className="closed-drop-notice" data-style={style} aria-labelledby="closed-drop-heading">
     <h2 id="closed-drop-heading">{headline}</h2>
+    {image && <img className="closed-drop-image" src={image} alt=""/>}
     {style!=='clear'&&<p>Preorders are closed. You can still browse or check your order.</p>}
     <div className="closed-drop-actions">
       <button type="button" className="browse" onClick={()=>go('collection')}>Browse drop</button>

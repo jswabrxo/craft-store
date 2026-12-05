@@ -18,11 +18,24 @@ function LikeIcon() {
   </svg>;
 }
 
-export function ProfileComments() {
+function ProfileComments({replies,onPost}:{replies:string[];onPost:(comment:string)=>void}) {
+  const [draft,setDraft]=useState('');
   const [liked, setLiked] = useState<Record<number, boolean>>({});
   return <div className="profile-wall">
-    <h3>Wall comments</h3>
-    <ol className="profile-comments" aria-label="Sample profile comments" tabIndex={0}>
+    <h3>Comments</h3>
+    <form onSubmit={event=>{
+      event.preventDefault();
+      const comment=draft.trim();
+      if(!comment)return;
+      onPost(comment);
+      setDraft('');
+    }}>
+      <label>Your comment<textarea id="profile-comment-input" rows={2} required maxLength={280} value={draft} onChange={event=>setDraft(event.target.value)}/></label>
+      <button type="submit" disabled={!draft.trim()}>Post comment</button>
+      <small>Comments you post are saved on this device.</small>
+    </form>
+    <ol className="profile-comments" aria-label="Profile comments" tabIndex={0}>
+      {[...replies].reverse().map((message,index)=><li key={replies.length-index}><div><strong>Anonymous</strong><p>{message}</p></div></li>)}
       {comments.map(([name, message, likes], index) => <li key={name}>
         <img className="profile-avatar" src={"/images/profile-avatar-"+(index+1)+".webp"} alt="" loading="lazy"/>
         <div>
@@ -47,8 +60,6 @@ function ActivityCount({value}: {value: number}) {
 
 export function ProfilePost({author,body,image,dropSlug}:{author:string;body?:string;image:string;dropSlug:string}) {
   const [activity,setActivity]=useState(initialActivity);
-  const [commentOpen,setCommentOpen]=useState(false);
-  const [draft,setDraft]=useState('');
   const [shareMessage,setShareMessage]=useState('');
   const [storageLoaded,setStorageLoaded]=useState(false);
   const storageKey='odd-profile-activity:'+dropSlug;
@@ -81,34 +92,20 @@ export function ProfilePost({author,body,image,dropSlug}:{author:string;body?:st
         setShareMessage('Post link copied.');
       }
       setActivity(previous=>({...previous,shares:previous.shares+1}));
-    }catch(error){
-      if(!(error instanceof DOMException&&error.name==='AbortError'))setShareMessage('Could not share the post.');
-    }
+    }catch{}
   }
 
-  return <article className="profile-post">
+  return <><article className="profile-post">
     <header><img src={image} alt="" /><h2 id="about-title"><LinkedCopy text={author}/></h2></header>
     {body && <p><LinkedCopy text={body}/></p>}
     <img className="profile-post-photo" src={image} alt={plainStorefrontText(author)+' studio artwork'} loading="lazy"/>
     <div className="profile-post-actions">
       <button type="button" aria-pressed={activity.liked} onClick={()=>setActivity(previous=>({...previous,liked:!previous.liked}))}><LikeIcon /> {activity.liked?'Liked':'Like'} · <ActivityCount value={Number(activity.liked)}/></button>
-      <button type="button" aria-expanded={commentOpen} aria-controls="profile-post-replies" onClick={()=>setCommentOpen(!commentOpen)}>Comment · <ActivityCount value={activity.comments.length}/></button>
+      <button type="button" aria-controls="profile-comment-input" onClick={()=>document.getElementById("profile-comment-input")?.focus()}>Comment · <ActivityCount value={activity.comments.length}/></button>
       <button type="button" onClick={()=>void sharePost()}>Share · <ActivityCount value={activity.shares}/></button>
     </div>
-    <small role="status">{shareMessage}</small>
-    <div hidden={!commentOpen} id="profile-post-replies">
-      <small>Comments on this post are saved on this device.</small>
-      {activity.comments.length>0 && <ul className="profile-post-replies">{activity.comments.map((comment,index)=><li key={index}>{comment}</li>)}</ul>}
-      <form onSubmit={event=>{
-        event.preventDefault();
-        const comment=draft.trim();
-        if(!comment)return;
-        setActivity(previous=>({...previous,comments:[...previous.comments,comment]}));
-        setDraft('');
-      }}>
-        <label>Your comment<textarea rows={2} required maxLength={280} value={draft} onChange={event=>setDraft(event.target.value)}/></label>
-        <button type="submit" disabled={!draft.trim()}>Post comment</button>
-      </form>
-    </div>
-  </article>;
+    {shareMessage&&<small role="status">{shareMessage}</small>}
+  </article>
+  <ProfileComments replies={activity.comments} onPost={comment=>setActivity(previous=>({...previous,comments:[...previous.comments,comment]}))}/>
+  </>;
 }

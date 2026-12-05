@@ -1,4 +1,6 @@
 'use client';
+import {closedDropArt} from '@/lib/closed-drop-art';
+import {backgroundOptions,themeBackground} from '@/lib/theme-backgrounds';
 import eightBitPalette from '@/lib/eight-bit-palette.json';
 import { UnavailableItemsForm } from '@/components/unavailable-items-form';
 import { OrderArtworkEditor } from '@/components/order-artwork-editor';
@@ -307,6 +309,7 @@ export default function Admin(){
  {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return patch('drops','slug=eq.'+encodeURIComponent(selected.slug),{...selected,preorder_opens_at:selected.preorder_opens_at||null,preorder_closes_at:selected.preorder_closes_at||null});});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
  <details className="studio-card" hidden={dropPanel!=='sales'}><summary>Contact & archive</summary><div className="studio-group"><label>Shop Instagram handle<input maxLength={31} pattern="@?[A-Za-z0-9_.]{1,30}" placeholder="@yourshop" value={selected.theme['instagram-handle']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'instagram-handle':e.target.value}})}/></label>
   <label>Order review hours or expected response time<input value={selected.theme['order-review-hours']??''} maxLength={160} placeholder="Example: Transfers are reviewed after 6 PM Philippine time." onChange={e=>setThemeField('order-review-hours',e.target.value)}/></label>
+  <label><input type="checkbox" checked={selected.theme['rack-menu-archive']!=='off'} onChange={e=>setThemeField('rack-menu-archive',e.target.checked?'on':'off')}/> Show previous drops in this drop’s Rack menu</label>
   <label><input type="checkbox" checked={selected.theme['show-in-archive']!=='off'} onChange={e=>setSelected({...selected,theme:{...selected.theme,'show-in-archive':e.target.checked?'on':'off'}})}/> List in View previous drops</label>
   <small>Only published, inactive drops appear in the menu. This setting controls listing; published drops can still be opened by link.</small>
 
@@ -317,12 +320,12 @@ export default function Admin(){
    setMessage('Artwork uploaded. Save collection to publish it.');
  })} hidden={dropPanel!=='sales'}/>
  <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Theme</summary><div className="studio-group">
-  <label>Storefront style<select value={selected.theme.layout??'aero'} onChange={e=>setSelected({...selected,theme:{...selected.theme,...(e.target.value==='8bit'?eightBitPalette:{}),layout:e.target.value}})}>
+  <label>Storefront style<select value={selected.theme.layout??'aero'} onChange={e=>setSelected({...selected,theme:{...selected.theme,...(e.target.value==='8bit'?eightBitPalette:e.target.value==='lost-found'?lostFoundPalette:{}),layout:e.target.value}})}>
    <ThemeOptions/>
   </select></label>
   <small>Saved per drop. The active drop sets the storefront style.</small>
-  {selected.theme.layout==='8bit'&&<div className="arcade-theme-preview" style={{background:selected.theme.background,color:selected.theme.ink,borderColor:selected.theme.accent}}>
-   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"/>
+  {selected.theme.layout==='8bit'&&<div className="arcade-theme-preview" style={{background:themeBackground(selected.theme),color:selected.theme.ink,borderColor:selected.theme.accent}}>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&display=swap"/>
    <strong>8-bit Arcade</strong>
    <span style={{background:selected.theme['button-tone']}}>Browse the rack</span>
   </div>}
@@ -336,7 +339,7 @@ export default function Admin(){
  <label>Heading<input value={selected.theme['loading-heading']??''} maxLength={80} placeholder={selected.title} onChange={e=>setThemeField('loading-heading',e.target.value)}/></label>
  <label>Message<input value={selected.theme['loading-message']??''} maxLength={120} placeholder="Opening the rack…" onChange={e=>setThemeField('loading-message',e.target.value)}/></label>
  <label>Faded background image URL<input value={selected.theme['loading-background-image']??''} placeholder="https://… or /images/…" onChange={e=>setThemeField('loading-background-image',e.target.value)}/></label>
- <div className="theme-editor">{[['loading-background','Loading background','background','#ffffff'],['loading-text-color','Text','ink','#203f43'],['loading-star-color','Stars','accent','#397b72']].map(([key,label,fallback,defaultValue])=><div key={key}><label>{label}<input type="color" value={selected.theme[key]||(key==='loading-background'?defaultValue:selected.theme[fallback]||defaultValue)} onChange={e=>setThemeField(key,e.target.value)}/></label>
+ <div className="theme-editor">{[['loading-background','Loading background','background','#ffffff'],['loading-text-color','Text','ink','#203f43'],['loading-star-color','Stars','accent','#397b72']].map(([key,label,fallback,defaultValue])=><div key={key}><label>{label}<input type="color" value={selected.theme[key]||(selected.theme[fallback]||defaultValue)} onChange={e=>setThemeField(key,e.target.value)}/></label>
  {<button type="button" onClick={()=>setThemeField(key,selected.theme[fallback]||defaultValue)}>Use drop color</button>}</div>)}</div>
  <StoreLoading preview theme={selected.theme} brand={selected.title}/>
  </div></details><details hidden={dropPanel!=='sales'}><summary>Preorder schedule</summary><div className="studio-group">{schedule("preorder_opens_at","Opens at")}{schedule("preorder_closes_at","Closes at")}</div></details><details open hidden={dropPanel!=='content'}><summary>Storefront text</summary><div className="studio-group">{field('title','Drop title')}{field('brand_name','Brand')}{field('hero_eyebrow','Eyebrow')}{field('hero_copy','Introduction')}{field('preorder_details','Collection details')}{field('sample_notice','Sample notice')}{field('about_copy','About text')}
@@ -369,7 +372,7 @@ export default function Admin(){
     <button type="button" className="admin-action" onClick={()=>setSelected({...selected,theme:{...selected.theme,[key]:googleFontUrl(name)}})}>Use {name}</button>
     <small> {vibe}</small></div>;
  })}
- </fieldset><label>Title font<select value={selected.heading_font_key} onChange={e=>setSelected({...selected,heading_font_key:e.target.value})}>{['serif','system-sans','monospace'].map(f=><option key={f}>{f}</option>)}</select></label><label>Body font<select value={selected.body_font_key} onChange={e=>setSelected({...selected,body_font_key:e.target.value})}>{['serif','system-sans','monospace'].map(f=><option key={f}>{f}</option>)}</select></label><section className="palette-font-preview" aria-label="Palette and font preview" style={{background:selected.theme.background,color:selected.theme.ink}}>
+ </fieldset><label>Title font<select value={selected.heading_font_key} onChange={e=>setSelected({...selected,heading_font_key:e.target.value})}>{['serif','system-sans','monospace'].map(f=><option key={f}>{f}</option>)}</select></label><label>Body font<select value={selected.body_font_key} onChange={e=>setSelected({...selected,body_font_key:e.target.value})}>{['serif','system-sans','monospace'].map(f=><option key={f}>{f}</option>)}</select></label><section className="palette-font-preview" aria-label="Palette and font preview" style={{background:themeBackground(selected.theme),color:selected.theme.ink}}>
  <small>Preview of unsaved settings</small>
  <div style={{background:selected.theme.surface,borderColor:selected.theme.accent}}>
  {fontSuggestions.map(({role,name})=>{
@@ -384,6 +387,32 @@ export default function Admin(){
   </div>;
  })}
  </div></section></div></details><details hidden={dropPanel!=='appearance'}><summary>Decorations</summary><div className="studio-group"> <fieldset id="decorations" className="font-settings"><legend>Decorations</legend>
+  {(['background-pattern','loading-pattern'] as const).map(key=><label key={key}>
+    {key==='background-pattern'?'Storefront background':'Loading screen background'}
+    <select value={selected.theme[key]??''} onChange={e=>setThemeField(key,e.target.value)}>
+      {backgroundOptions.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+    </select>
+    <span role="img" aria-label={key==='background-pattern'?'Storefront background preview':'Loading background preview'}
+      style={{display:'block',minHeight:92,border:'1px solid currentColor',borderRadius:6,background:themeBackground(selected.theme,key==='background-pattern'?'page':'loading')}}/>
+  </label>)}
+  <label>Closed-drop notice image URL<input value={selected.theme['closed-drop-image']==='off'?'':selected.theme['closed-drop-image']??''} inputMode="url" placeholder="https://… or /images/…" onChange={e=>setThemeField('closed-drop-image',e.target.value)}/></label>
+  <label>Upload closed-drop image<input type="file" accept="image/*" disabled={busy} onChange={e=>{
+    const file=e.currentTarget.files?.[0];
+    const slug=selected.slug;
+    e.currentTarget.value='';
+    if(file)void action(async()=>{
+      const path=colorImageUrl(await uploadRackPhoto(file,token));
+      setSelected(current=>current?.slug===slug?{...current,theme:{...current.theme,'closed-drop-image':path}}:current);
+      setMessage('Image uploaded. Save collection to publish it.');
+    });
+  }}/></label>
+  <div className="checkout-actions">
+    <button type="button" onClick={()=>setThemeField('closed-drop-image','')}>Use sample image</button>
+    <button type="button" onClick={()=>setThemeField('closed-drop-image','off')}>Hide image</button>
+  </div>
+  {closedDropArt(selected.theme['closed-drop-image']) &&
+    <img src={closedDropArt(selected.theme['closed-drop-image'])} alt="Closed-drop notice preview" style={{maxWidth:'100%',maxHeight:160,objectFit:'contain'}}/>}
+
   <LinkedTextarea label="Rack heading" value={selected.theme['rack-heading']??''} onChange={value=>setThemeField('rack-heading',value)}/>
   <small>Leave blank to use the drop title.</small>
   <label>Faded background image URL<input type="url" pattern="https://.+" placeholder="https://…" value={selected.theme['background-image']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'background-image':e.target.value}})}/></label>
@@ -407,6 +436,12 @@ export default function Admin(){
  </main>;
 }
 
+const lostFoundPalette = {
+ background:'#eee3c8', surface:'#fff9e9', ink:'#28283a', accent:'#843c4b',
+ sky:'#e9dcb6','button-tone':'#f3ddac','rack-tone':'#e4e7cd',
+ 'shadow-tone':'#74624e','hover-tone':'#e8ca9d','detail-tone':'#843c4b',
+};
+
 function ThemeOptions() {
  return <>
   <option value="aero">Frutiger Aero</option>
@@ -415,6 +450,7 @@ function ThemeOptions() {
   <option value="sari-sari">Sari-Sari Counter</option>
   <option value="fiesta">Fiesta sa Kanto</option>
   <option value="8bit">8-bit Arcade</option>
+  <option value="lost-found">Lost &amp; Found, 2009</option>
   <option value="last-trip">Last Trip</option>
  </>;
 }
