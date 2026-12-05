@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "build:cloudflare": "npm ci --prefix sites-source/storefront && npm run build --prefix sites-source/storefront",
-    "deploy:cloudflare": "wrangler deploy"
+    "deploy:cloudflare": "cd sites-source/storefront && ../../node_modules/.bin/wrangler deploy --config ../../wrangler.jsonc"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.18",
