@@ -7,6 +7,7 @@ import {useState,type CSSProperties} from 'react';
 import {useRackSession} from './rack-session';
 import {type ProductColor} from '@/lib/colors';
 import {CartControls,ColorChooser,ColorArt} from './color-controls';
+import { PackagingGallery } from './packaging-gallery';
 import { ProductGallery } from './product-gallery';
 import {peso} from '@/lib/products';
 
@@ -76,6 +77,7 @@ export function PackagingPreview() {
   });
   const preview=products.find(product=>product.key===selected) ?? products[0];
   const theme=catalog?.drop.theme;
+  const photos=[...new Set((theme?.['packaging-photos']??'').split('\n').filter(Boolean))].slice(0,4);
   const confirmed=theme?.['packaging-confirmed']==='on';
   const items=(theme?.['packaging-items']||'Protective pouch\nCare card\nOuter mailer').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
   if(theme?.['packaging-visible']==='off')return null;
@@ -83,7 +85,7 @@ export function PackagingPreview() {
     <summary>Packaging preview</summary>
     <div className="shopping-help-body">
       <p>{confirmed?'Your parcel includes':'Proposed packaging set'}</p>
-      {preview&&<div className="checkout-product-gallery">
+      {photos.length>0?<PackagingGallery photos={photos}/>:preview&&<div className="checkout-product-gallery">
         {products.length>1&&<label>Product preview
           <select value={preview.key} onChange={event=>setSelected(event.target.value)}>
             {products.map(({item,color,key})=><option key={key} value={key}>{item.name} · {color.name}</option>)}

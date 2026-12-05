@@ -918,3 +918,10 @@ main:not(.admin-page) .color-chooser button { border-radius:50%; border-color:va
 @media(prefers-reduced-motion:reduce) {
   .loading-title span { animation:none; opacity:.65; transform:translate(calc(-50% + var(--star-x)),calc(-50% + var(--star-y))) scale(.75); }
 }
+
+.packaging-gallery { display:grid; grid-template-columns:clamp(44px,14%,76px) minmax(0,1fr); gap:.75rem; margin-block:.75rem; }
+.packaging-gallery .gallery-rail { align-content:start; }
+.packaging-gallery .gallery-rail button { width:100%; aspect-ratio:1; padding:0; }
+.packaging-gallery-main { min-width:0; }
+.packaging-gallery-main > img { display:block; width:100%; max-height:24rem; object-fit:contain; background:var(--theme-surface,#faf7ff); }
+.packaging-gallery-main > button { margin-top:.5rem; }

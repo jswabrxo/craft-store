@@ -14,6 +14,7 @@ export function ClickDecoration({theme}:{theme?:Record<string,string>}){
   function click(e:MouseEvent){
    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!(e.target instanceof Element)||e.target.closest('input,select,textarea,label,[contenteditable],:disabled'))return;
    const area=e.target.closest('.hero-title-wrap')?'title':e.target.closest('#collection .shelf:not(#cart)')?'shelf':e.target.closest('#collection')?'rack':'';
+   if(e.target.closest('.drawer-drop-archive > summary'))return;
    const arcade = document.documentElement.dataset.storeTheme === '8bit';
    const control=e.target.closest(arcade ? 'button, summary, a[href]' : 'button, summary, a.back-to-rack');
    const profile = theme?.layout === 'profile';

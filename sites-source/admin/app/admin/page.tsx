@@ -18,6 +18,7 @@ import { SquarePhoto, squareCrop } from '@/components/square-photo';
 import { PaletteMixer } from '@/components/palette-mixer';
 import { fontSuggestions,googleFontUrl,parseGoogleFont,secondaryTones } from '@/lib/theme-fonts';
 import { colorImageUrl } from '@/lib/colors';
+import { PackagingGallery } from '@/components/packaging-gallery';
 import { RackEditor, uploadRackPhoto } from '@/components/rack-editor';
 import {api} from '@/lib/supabase';
 import type {Drop} from '@/lib/catalog';
@@ -77,6 +78,7 @@ export default function Admin(){
  function setSelected(value:DropEdit){dispatchDrop({type:'edit',value});}
  function resetSelected(value:Drop|null){dispatchDrop({type:'reset',value});}
  const savedDrop=drops.find(d=>d.slug===selected?.slug);
+ const packagingPhotos=[...new Set((selected?.theme['packaging-photos']??'').split('\n').filter(Boolean))].slice(0,4);
  const dropDirty=!!selected&&JSON.stringify(selected)!==JSON.stringify(savedDrop);
  const [orderCount,setOrderCount]=useState<number|null>(null);
  const [sort,setSort]=useState('review');
@@ -385,7 +387,23 @@ export default function Admin(){
  <label>Packaging items (one per line)<textarea value={selected.theme['packaging-items']??'Protective pouch\nCare card\nOuter mailer'} onChange={e=>setSelected({...selected,theme:{...selected.theme,'packaging-items':e.target.value}})}/></label>
  <LinkedTextarea key={selected.slug} label="Additional note" value={selected.theme['packaging-note']??''} onChange={value=>setSelected(current=>current?{...current,theme:{...current.theme,'packaging-note':value}}:null)}/>
  <label><input type="checkbox" checked={selected.theme['packaging-confirmed']==='on'} onChange={e=>setSelected({...selected,theme:{...selected.theme,'packaging-confirmed':e.target.checked?'on':'off'}})}/> Packaging contents are confirmed</label>
- <small>Until confirmed, shoppers see this as a proposed set. The illustration is generic.</small>
+ <small>Upload up to four photos, then save the drop settings. Shoppers see the photos as a slideshow.</small>
+ <label>Packaging photos<input key={selected.slug} type="file" accept="image/jpeg,image/png,image/webp" multiple
+  disabled={busy||packagingPhotos.length>=4} onChange={event=>{
+   const files=Array.from(event.currentTarget.files??[]);
+   event.currentTarget.value='';
+   if(!files.length)return;
+   if(files.length>4-packagingPhotos.length){setMessage('Choose up to '+(4-packagingPhotos.length)+' more photos.');return;}
+   const slug=selected.slug;
+   void action(async()=>{
+    const paths=await Promise.all(files.map(file=>uploadRackPhoto(file,token)));
+    setSelected(current=>current?.slug===slug?{...current,theme:{...current.theme,'packaging-photos':[...packagingPhotos,...paths].join('\n')}}:current);
+    setMessage('Photos uploaded. Save the drop settings to publish them.');
+   });
+  }}/></label>
+ <PackagingGallery key={selected.slug+packagingPhotos.join('|')} photos={packagingPhotos}/>
+ <div className="studio-button-group">{packagingPhotos.map((path,index)=><button key={path} type="button" className="admin-action" disabled={busy}
+  onClick={()=>setThemeField('packaging-photos',packagingPhotos.filter(value=>value!==path).join('\n'))}>Remove photo {index+1}</button>)}</div>
  </div></details><details hidden={dropPanel!=='appearance'}><summary>Palette & fonts</summary><div className="studio-group">{field('heading_font_path','Custom title font URL (optional)')}{field('body_font_path','Custom body font URL (optional)')}
  <PaletteMixer key={selected.slug+':'+(selected.theme.layout??'aero')} layout={selected.theme.layout} apply={palette=>setSelected({...selected,theme:{...selected.theme,...palette}})}/>
  <div className="theme-editor">{['background','surface','accent','ink','sky',...Object.keys(secondaryTones)].map(k=><label key={k}>{secondaryTones[k as keyof typeof secondaryTones]??k}<input type="color" value={selected.theme[k]??selected.theme[['shadow-tone','hover-tone','detail-tone'].includes(k)?'accent':'background']??'#ffffff'} onChange={e=>setSelected({...selected,theme:{...selected.theme,[k]:e.target.value}})}/></label>)}</div>
