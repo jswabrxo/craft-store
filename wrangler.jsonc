@@ -1,11 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "craft-store",
-  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-24",
-  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "directory": "./sites-source/storefront/out",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
   }
 }

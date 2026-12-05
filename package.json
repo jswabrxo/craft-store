@@ -7,8 +7,8 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "build:cloudflare": "opennextjs-cloudflare build",
-    "deploy:cloudflare": "opennextjs-cloudflare deploy"
+    "build:cloudflare": "npm ci --prefix sites-source/storefront && npm run build --prefix sites-source/storefront",
+    "deploy:cloudflare": "wrangler deploy"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.18",

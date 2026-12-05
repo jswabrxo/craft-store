@@ -1,0 +1,16 @@
+{
+  "background": "#e9e1ff",
+  "surface": "#fff9e9",
+  "accent": "#4d2a83",
+  "ink": "#221733",
+  "sky": "#bbabf0",
+  "button-tone": "#bde98c",
+  "rack-tone": "#d4c5fa",
+  "shadow-tone": "#322049",
+  "hover-tone": "#6b3cb1",
+  "detail-tone": "#4d2a83",
+  "loading-background": "#e9e1ff",
+  "loading-text-color": "#221733",
+  "loading-star-color": "#4d2a83",
+  "hero-sparkles": "off"
+}

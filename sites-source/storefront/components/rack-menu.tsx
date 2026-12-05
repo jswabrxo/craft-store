@@ -1,0 +1,141 @@
+'use client';
+
+import {plainStorefrontText} from '@/lib/storefront-link';
+import { api } from '@/lib/supabase';
+import { productPath, type Drop } from '@/lib/catalog';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { peso } from '@/lib/products';
+import { useRackSession } from './rack-session';
+
+export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const unlock = useRef<(() => void) | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [open, setOpen] = useState(false);
+  const [pastDrops, setPastDrops] = useState<Pick<Drop,'slug'|'title'|'theme'>[] | null>(null);
+  const [pastDropsError, setPastDropsError] = useState(false);
+  const { count, position, catalog } = useRackSession();
+  const showArchive = catalog?.drop.theme?.['rack-menu-archive'] !== 'off';
+  useEffect(() => {
+    if (!open || !showArchive) return;
+    let active = true;
+    setPastDropsError(false);
+    void api('/rest/v1/drops?select=slug,title,theme&is_published=eq.true&is_active=eq.false&order=slug.desc')
+      .then((rows: Pick<Drop,'slug'|'title'|'theme'>[]) => {
+        if (active) setPastDrops(rows.filter(drop => drop.theme?.['show-in-archive'] !== 'off'));
+      }).catch(() => { if (active) setPastDropsError(true); });
+    return () => { active = false; };
+  }, [open, showArchive]);
+  const [closing, setClosing] = useState(false);
+  const router = useRouter();
+  const products=catalog?.products??[];
+  const shelves=(catalog?.shelves??[]).map(s=>({id:"shelf-"+s.shelf_code,label:s.title, products:products.filter(item=>item.shelf===s.shelf_code)}));
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    unlock.current?.();
+  }, []);
+
+  function openMenu() {
+    const root = document.documentElement;
+    root.classList.add('rack-menu-open');
+    unlock.current = () => {
+      root.classList.remove('rack-menu-open');
+      unlock.current = null;
+    };
+    setOpen(true);
+    dialog.current?.showModal();
+  }
+
+  function closeMenu(afterClose?: () => void) {
+    if (closeTimer.current || !dialog.current?.open) return;
+    const finish = () => {
+      closeTimer.current = null;
+      dialog.current?.close();
+      unlock.current?.();
+      setOpen(false);
+      setClosing(false);
+      trigger.current?.focus({ preventScroll: true });
+      afterClose?.();
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else {
+      setClosing(true);
+      closeTimer.current = setTimeout(finish, 180);
+    }
+  }
+
+  function jumpTo(id: string) {
+    closeMenu(() => onSectionNavigate(id));
+  }
+
+  function containFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab') return;
+    const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), summary') ?? []).filter(control => control.getClientRects().length);
+    if (!controls?.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <>
+      <button ref={trigger} id="rack-menu-trigger" className="rack-menu-trigger" type="button"
+        aria-haspopup="dialog" aria-expanded={open} aria-controls="rack-menu" onClick={openMenu}>
+        <span aria-hidden="true">☰</span> Rack menu
+      </button>
+      <dialog ref={dialog} id="rack-menu" className={`rack-drawer${closing ? ' is-closing' : ''}`}
+        aria-labelledby="rack-menu-title" onKeyDown={containFocus}
+        onCancel={event => { event.preventDefault(); closeMenu(); }}
+        onClick={event => {
+          if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right ||
+              event.clientY < bounds.top || event.clientY > bounds.bottom) closeMenu();
+        }}>
+        <div className="drawer-header">
+          <h2 id="rack-menu-title">Rack menu</h2>
+          <button type="button" className="drawer-close" onClick={() => closeMenu()}><span aria-hidden="true">×</span> Close</button>
+        </div>
+        <nav aria-label="Rack navigation">
+          {catalog?.drop.is_active===false && <a className="drawer-current-drop" href="/">Back to current drop</a>}
+          {shelves.map(shelf => <section className="drawer-shelf" key={shelf.id}>
+            <h3><a href={`#${shelf.id}`} onClick={event => {
+              event.preventDefault();
+              jumpTo(shelf.id);
+            }}>{plainStorefrontText(shelf.label)}</a></h3>
+            {shelf.products.length>0 && <ul>{shelf.products.map(item => <li key={item.slug}>
+              <Link href={productPath(item.slug, catalog?.drop)} onNavigate={event => {
+                event.preventDefault();
+                closeMenu(() => {
+                  position.current = {slug:item.slug,scrollY:window.scrollY,url:window.location.href,focusId:'rack-menu-trigger'};
+                  router.push(productPath(item.slug,catalog?.drop));
+                });
+              }}><span>{item.name}</span><span>{peso(item.price)}</span></Link>
+            </li>)}</ul>}
+          </section>)}
+          {showArchive && <details className="drawer-drop-archive">
+            <summary>View previous drops</summary>
+            {pastDropsError ? <p>Could not load previous drops. Reopen the menu to retry.</p>
+              : pastDrops === null ? <p>Loading previous drops…</p>
+              : !pastDrops.length ? <p>No previous drops yet.</p>
+              : pastDrops.map(drop => <a key={drop.slug} href={'/?drop='+encodeURIComponent(drop.slug)} aria-current={catalog?.drop.slug===drop.slug?'page':undefined}>{plainStorefrontText(drop.title)}</a>)}
+          </details>}
+          <a className="drawer-wishlist" href="#cart" onClick={event => {
+            event.preventDefault();
+            jumpTo('cart');
+          }}>Your cart <span className="count">{count}</span></a>
+        </nav>
+      </dialog>
+    </>
+  );
+}

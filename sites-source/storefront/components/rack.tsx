@@ -1,0 +1,287 @@
+'use client';
+import {closedDropArt} from '@/lib/closed-drop-art';
+import {plainStorefrontText} from '@/lib/storefront-link';
+import { LinkedCopy } from './linked-copy';
+import {StoreSupport} from './store-support';
+import { StoreLoading } from '@/components/store-loading';
+import { productPath } from '@/lib/catalog';
+import { ProfilePost } from './profile-comments';
+import {ShopChime} from './shop-chime';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import Link from 'next/link';
+import { peso } from '@/lib/products';
+import {ResumeInfo} from './resume-info';
+import {rpc} from '@/lib/supabase';
+type StockAlert={product_slug:string;variant_slug:string;stock:number;available_for_cart:number};
+import { StockBadge } from './stock-badge';
+import { CartControls, ColorArt, ColorChooser } from './color-controls';
+import { useProductColor, useRackSession } from './rack-session';
+import { DemoCheckout } from './demo-checkout';
+import { CartIcon } from './cart-icon';
+
+import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations';
+import { RackMotion } from './product-motion';
+import RackMenu from './rack-menu';
+export default function Rack() {
+  const { catalog, catalogError, loadingDrop, retryCatalog, cart, count, changeQuantity, position: positionRef } = useRackSession();
+  const products=catalog?.products??[];
+  const drop=catalog?.drop;
+  const sari = drop?.theme.layout === "sari-sari";
+  const retro=drop?.theme.layout === "profile";
+  const [compactTitle, setCompactTitle] = useState(false);
+  const cartItems = cart.flatMap(line => {
+    const item = products.find(product => product.slug === line.slug);
+    return item ? [{ ...line, item }] : [];
+  });
+
+  const [stockAlerts,setStockAlerts]=useState<StockAlert[]>([]);
+  const dropSlug=drop?.slug;
+  useEffect(()=>{
+    if(!dropSlug)return;
+    let active=true;
+    const refresh=()=>void rpc('rack_cart_capacity',{p_drop:dropSlug}).then(data=>{if(active)setStockAlerts(data??[]);}).catch(()=>{});
+    refresh();
+    const interval=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return ()=>{active=false;clearInterval(interval);window.removeEventListener('focus',refresh);};
+  },[dropSlug,cart]);
+  const needsCheck=(slug:string,variant:string,quantity:number)=>stockAlerts.some(row=>row.product_slug===slug&&row.variant_slug===variant&&quantity>row.available_for_cart);
+  async function checkCartCapacity(){
+    if(!dropSlug)return false;
+    const rows:StockAlert[]=await rpc('rack_cart_capacity',{p_drop:dropSlug});
+    setStockAlerts(rows);
+    return cartItems.some(line=>rows.some(row=>row.product_slug===line.slug&&row.variant_slug===line.color.slug&&line.quantity>row.available_for_cart));
+  }
+  const checkedItems=cartItems.filter(line=>needsCheck(line.item.slug,line.color.slug,line.quantity));
+  const subtotal = cartItems.reduce((total, line) => total + line.item.price * line.quantity, 0);
+
+  useEffect(() => {
+    const label = document.querySelector('.hero .dynamic-title');
+    const bar = document.querySelector('.topbar');
+    if (!label || !bar) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setCompactTitle(entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
+    }, { rootMargin: `-${Math.ceil(bar.getBoundingClientRect().bottom)}px 0px 0px` });
+    observer.observe(label);
+    return () => observer.disconnect();
+  }, [dropSlug]);
+
+  useEffect(() => {
+    const previous = positionRef.current;
+    if (!previous || window.location.href !== previous.url) return;
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(previous.focusId ?? `product-link-${previous.slug}`)?.focus({ preventScroll: true });
+      window.scrollTo({ top: previous.scrollY, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [positionRef]);
+
+  function scrollToSection(id: string) {
+    positionRef.current = null;
+    const target = document.getElementById(id);
+    if (!target) return;
+    const hash = `#${id}`;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const top = window.scrollY + target.getBoundingClientRect().top - margin;
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    target.focus({ preventScroll: true });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reducedMotion ? 'instant' : 'smooth' });
+  }
+
+  function followSection(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    scrollToSection(id);
+  }
+
+  function removeCartLines(lines:typeof cart){
+    for(const line of lines){
+      const row=document.getElementById('cart')?.querySelector<HTMLElement>('[data-line="'+CSS.escape(line.slug+':'+line.color.slug)+'"]');
+      removeLine(row,()=>changeQuantity(line.slug,line.color,-line.quantity));
+    }
+  }
+
+  function removeLine(row: HTMLElement|null|undefined, remove: () => void) {
+    if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      remove();
+      return;
+    }
+    if (row.dataset.removing) return;
+    row.dataset.removing = 'true';
+    row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards' })
+      .finished.then(() => {
+        const height = row.getBoundingClientRect().height;
+        return row.animate([
+          { height: `${height}px` },
+          { height: '0px', paddingBlock: 0, borderBottomWidth: 0 },
+        ], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished;
+      }).then(remove,remove);
+  }
+
+  if (!catalog) return <StoreLoading error={catalogError} theme={loadingDrop?.theme} brand={loadingDrop?.title} onRetry={retryCatalog}/>;
+  return <main className="mx-auto max-w-3xl">
+    {drop && (!drop.is_active || Date.parse(drop.preorder_closes_at??'')<=Date.now()) &&
+      <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} artwork={drop.theme['closed-drop-image']} navigate={scrollToSection}/>}
+    <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
+    <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
+      <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
+    <header className="hero text-center">
+      {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
+        <span className="scrapbook-star">★</span>
+        <span className="scrapbook-note"><b>FOUND!</b><i>2009</i></span>
+        <span className="scrapbook-eye">◉</span>
+      </div>}
+      {drop?.theme.layout==='8bit'&&<div className="arcade-landscape" aria-hidden="true"><i/><i/></div>}
+      {drop?.theme.layout==='8bit'&&<div className="arcade-sprites" aria-hidden="true">
+        <span>{arcadeSprite(['00100100','00011000','00111100','01111110','11011011','11111111','10100101','00111100'])}</span>
+        <span>{arcadeSprite(['00111100','01111110','11011011','11111111','11111111','11111111','11011011','10000001'])}</span>
+      </div>}
+      {retro && <div className="profile-strip"><strong>{plainStorefrontText(drop.brand_name)}</strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
+      {sari && <div className="tindahan-awning" aria-hidden="true"><i/><i/><i/></div>}
+      <p className="eyebrow"><LinkedCopy text={drop?.hero_eyebrow??"Loading collection…"}/></p>
+      <h1 className="dynamic-title"><span className="hero-title-wrap"><LinkedCopy text={drop?.title??"ODD OBJECTS"}/><HeroSparkles enabled={!sari && drop?.theme["hero-sparkles"]!=="off"} /></span></h1><ClickDecoration theme={drop?.theme} />{!retro && !sari && <FloatingStarBubble />}
+      <div className="drop-label"><LinkedCopy text={drop?.preorder_details}/></div>
+      <p className="intro"><LinkedCopy text={drop?.hero_copy}/></p>
+      <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> Browse {plainStorefrontText(drop?.title??"collection")}</a>
+      <a className="browse about-link" href="#about" onClick={event => followSection(event, 'about')}><span aria-hidden="true">↓</span> About</a>
+      {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
+    </header>
+    <div className="rack" id="collection" tabIndex={-1}>
+      <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
+      <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
+      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)]).map(([number, title, items]) => <section className="shelf" key={number as string} aria-labelledby={`shelf-${number}`}>
+        <h3 id={`shelf-${number}`} tabIndex={-1}>{title as string}</h3>
+        <div className="grid grid-cols-2 gap-3 sm:gap-6">
+          {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item} />)}
+        </div>
+        <div className="shelf-edge" aria-hidden="true" />
+      </section>)}
+      <section className="shelf wishlist" id="cart" tabIndex={-1} aria-labelledby="cart-title">
+        <h3 id="cart-title">Your cart <span className="count">{count}</span></h3>
+        <DemoCheckout checkCartCapacity={checkCartCapacity} clearPurchasedCart={lines=>removeCartLines(lines)}
+          removeStockChecks={checkedItems.length?()=>removeCartLines(checkedItems):undefined} total={drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) ? 0 : subtotal}>
+          <CartIcon className="tray-cart-icon" />
+          {cartItems.length === 0 ? <div><p>Your cart is empty.</p><p className="muted">Tap “Add to cart” on a piece above.</p></div> :
+            <ul>{cartItems.map(({ item, color, quantity }) => (
+              <li className="cart-line" data-line={item.slug+':'+color.slug} data-stock-check={needsCheck(item.slug,color.slug,quantity)} key={`${item.slug}:${color.slug}`}>
+                <div className="cart-thumb"><ColorArt type={item.type} color={color} decorative /></div>
+                <div className="cart-line-info"><strong>{item.name}</strong>
+                  <span><i aria-hidden="true" style={{ color: color.swatch_hex }}>★</i> {color.name} · ×{quantity}</span>
+                </div>
+                <div className="cart-line-price"><strong>{peso(item.price * quantity)}</strong>{needsCheck(item.slug,color.slug,quantity)&&<ResumeInfo label="Stock check" message="Availability may need confirmation for this variant."/>}</div>
+                <button type="button" aria-label={`Remove ${item.name}, ${color.name}`}
+                  onClick={event => removeLine(event.currentTarget.closest('li'), () => changeQuantity(item.slug, color, -quantity))}><span className="button-icon" aria-hidden="true">×</span>Remove</button>
+              </li>
+            ))}</ul>}
+        {cartItems.length > 0 && <p className="cart-total">Subtotal <strong>{peso(subtotal)}</strong></p>}
+         {drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) && <p role="status">Preorders are closed.</p>}
+        </DemoCheckout>
+        <div className="shelf-edge" aria-hidden="true" />
+      </section>
+    </div>
+    <section className="about-panel" id="about" tabIndex={-1} aria-labelledby="about-title">
+      {retro ? <>
+        <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
+      </> : <>
+        <h2 id="about-title" className="dynamic-title">About <LinkedCopy text={drop?.brand_name??'ODD OBJECTS'}/></h2>
+        <p><LinkedCopy text={drop?.about_copy}/></p>
+      </>}
+
+    </section>
+    <StoreSupport instagram={drop?.theme["instagram-handle"]}/>
+  </main>;
+}
+
+function arcadeSprite(rows: string[]) {
+  return <svg viewBox="0 0 8 8" width={32} height={32} shapeRendering="crispEdges" fill="currentColor">
+    {rows.map((row,y)=>Array.from(row,(pixel,x)=>pixel==='1'&&<rect key={x+8*y} x={x} y={y} width={1} height={1}/>))}
+  </svg>;
+}
+
+function ClosedDropNotice({layout,artwork,navigate}:{layout?:string;artwork?:string;navigate:(section:string)=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    if(location.hash && location.hash!=='#top')return;
+    const panel=dialog.current;
+    if(panel && !panel.open)panel.showModal();
+    return ()=>panel?.close();
+  },[]);
+  const style=layout==='lost-found'?'scrapbook':layout==='8bit'?'arcade':layout==='profile'?'jejemon':layout==='last-trip'||layout==='aero'?'retro':'clear';
+  const headline=style==='scrapbook'?'Back after recess.':style==='jejemon'?'oFfLiNe nA p0 :’) See u sa next drop.':(style==='retro'||style==='arcade')?'Session ended. Next drop loading…':'This drop is closed. You can still browse the archive or check your order.';
+  const image=closedDropArt(artwork);
+  function go(section:string){
+    dialog.current?.close();
+    navigate(section);
+  }
+  return <dialog ref={dialog} className="closed-drop-notice" data-style={style} aria-labelledby="closed-drop-heading">
+    <h2 id="closed-drop-heading">{headline}</h2>
+    {image && <img className="closed-drop-image" src={image} alt=""/>}
+    {style!=='clear'&&<p>Preorders are closed. You can still browse or check your order.</p>}
+    <div className="closed-drop-actions">
+      <button type="button" className="browse" onClick={()=>go('collection')}>Browse drop</button>
+      <button type="button" className="browse" onClick={()=>go('cart')}>Check my order</button>
+    </div>
+  </dialog>;
+}
+
+function profileImage(value?: string) {
+  const path = value?.trim();
+  return path && /^(https:\/\/|\/(?!\/))/.test(path) ? path : '/images/profile-brand.webp';
+}
+
+function RackCard({ item }: { item: import('@/lib/catalog').Product }) {
+  const { options, color, select } = useProductColor(item.slug);
+  const { position: positionRef, catalog } = useRackSession();
+  const retro = catalog?.drop.theme.layout === "profile";
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const preview = previewIndex === null ? color : (options[previewIndex] ?? color);
+  const previewing = previewIndex !== null;
+  const colorCount = options.length;
+
+  useEffect(() => {
+    if (!previewing || colorCount < 2) return;
+    const timer = window.setInterval(() => {
+      setPreviewIndex(current => current === null ? null : (current + 1) % colorCount);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [previewing, colorCount]);
+
+  const href = productPath(item.slug, catalog?.drop);
+  const linkId = `product-link-${item.slug}`;
+  const imageId = `product-image-${item.slug}`;
+
+  function rememberPosition(focusId: string) {
+    positionRef.current = { slug: item.slug, scrollY: window.scrollY, url: window.location.href, focusId };
+  }
+
+  const nameplate = <div className="nameplate">
+      <Link id={linkId} href={href} onNavigate={() => rememberPosition(linkId)}>{item.name}</Link>{item.featured&&<span className="featured-star"><ResumeInfo label="Featured item" message="This item is featured."/></span>}
+      <span>{peso(item.price)}</span>
+    </div>;
+
+  return <article className="rack-post" onPointerEnter={event => {
+    if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches || colorCount < 2) return;
+    setPreviewIndex(Math.max(0, options.findIndex(option => option.slug === color?.slug)));
+  }} onPointerLeave={() => setPreviewIndex(null)}>
+    <div className={retro ? "profile-product-frame" : "contents"}>
+    {retro && nameplate}
+    <div className="rack-visual" style={{"--cage-swatch":preview?.swatch_hex} as CSSProperties}>
+      <span className="object-id mono">{item.object_code??item.slug}</span>
+      <StockBadge color={preview} />
+      <div className="product-visual">
+        <Link className="image-box image-button" id={imageId} href={href}
+          aria-label={`View ${item.name}`} onNavigate={() => rememberPosition(imageId)}>
+          <div className="rack-color-slide is-preview" key={preview?.slug}>
+            <ColorArt type={item.type} color={preview} decorative />
+          </div>
+        </Link>
+      </div>
+      <div className="rack-colors"><ColorChooser slug={item.slug} name={item.name} options={options} color={preview} select={slug => { setPreviewIndex(null); select(slug); }} /></div>
+    </div>
+    </div>
+    {!retro && nameplate}
+    <CartControls slug={item.slug} name={item.name} color={color} />
+  </article>;
+}
