@@ -128,7 +128,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
             {pastDropsError ? <p>Could not load previous drops. Reopen the menu to retry.</p>
               : pastDrops === null ? <p>Loading previous drops…</p>
               : !pastDrops.length ? <p>No previous drops yet.</p>
-              : pastDrops.map(drop => <a key={drop.slug} href={'/?drop='+encodeURIComponent(drop.slug)} aria-current={catalog?.drop.slug===drop.slug?'page':undefined}>{plainStorefrontText(drop.title)}</a>)}
+              : <div className="drawer-archive-links">{pastDrops.map(drop => <a key={drop.slug} href={'/?drop='+encodeURIComponent(drop.slug)} aria-current={catalog?.drop.slug===drop.slug?'page':undefined}>{plainStorefrontText(drop.title)}</a>)}</div>}
           </details>}
           <a className="drawer-wishlist" href="#cart" onClick={event => {
             event.preventDefault();

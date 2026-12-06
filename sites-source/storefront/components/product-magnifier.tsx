@@ -4,7 +4,7 @@ import { useState, type PointerEvent } from 'react';
 import { ColorArt } from './color-controls';
 import type { ProductColor } from '@/lib/colors';
 
-export function ProductMagnifier({ type, color, animate }: { type: string; color?: ProductColor; animate?: boolean }) {
+export function ProductMagnifier({ type, color, animate, photo, onZoomChange }: { type?: string; color?: ProductColor; animate?: boolean; photo?: {src:string;alt:string}; onZoomChange?: (enabled:boolean)=>void }) {
   const [enabled, setEnabled] = useState(false);
 
   function moveLens(event: PointerEvent<HTMLDivElement>) {
@@ -18,13 +18,13 @@ export function ProductMagnifier({ type, color, animate }: { type: string; color
   return (
     <div className="image-box magnifier" data-magnifying={enabled || undefined}
       onPointerMove={moveLens} onPointerDown={moveLens}>
-      <div key={color?.image_path} className={animate ? "magnifier-art gallery-slide" : "magnifier-art"}><ColorArt type={type} color={color} /></div>
+      <div key={photo?.src??color?.image_path} className={animate ? "magnifier-art gallery-slide" : "magnifier-art"}>{photo?<img className="magnifier-photo" src={photo.src} alt={photo.alt}/>:<ColorArt type={type??''} color={color} />}</div>
       <div className="magnifier-window" aria-hidden="true">
-        <div className="magnifier-art magnifier-zoom"><ColorArt type={type} color={color} decorative /></div>
+        <div className="magnifier-art magnifier-zoom">{photo?<img className="magnifier-photo" src={photo.src} alt=""/>:<ColorArt type={type??''} color={color} decorative />}</div>
       </div>
       <div className="magnifier-ring" aria-hidden="true" />
       <button type="button" className="lens-toggle" aria-pressed={enabled}
-        onClick={() => setEnabled(value => !value)}>
+        onClick={() => { setEnabled(!enabled); onZoomChange?.(!enabled); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" />
         </svg> Zoom
