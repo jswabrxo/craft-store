@@ -1,5 +1,7 @@
 'use client';
 
+import { packagingCaptions } from '@/lib/packaging-captions';
+
 import { LinkedCopy } from './linked-copy';
 import { productPath } from '@/lib/catalog';
 import Link from 'next/link';
@@ -67,6 +69,7 @@ function MatchCard({item,options}:{item:{slug:string;name:string;price:number;ty
 export function PackagingPreview() {
   const {cart,catalog,colors}=useRackSession();
   const [selected,setSelected]=useState('');
+  const [packagingOpen,setPackagingOpen]=useState(false);
   const products=cart.flatMap(line=>{
     const item=catalog?.products.find(product=>product.slug===line.slug);
     return item ? [{
@@ -81,11 +84,11 @@ export function PackagingPreview() {
   const confirmed=theme?.['packaging-confirmed']==='on';
   const items=(theme?.['packaging-items']||'Protective pouch\nCare card\nOuter mailer').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,8);
   if(theme?.['packaging-visible']==='off')return null;
-  return <details className="shopping-help packaging-disclosure">
+  return <details className="shopping-help packaging-disclosure" onToggle={event=>setPackagingOpen(event.currentTarget.open)}>
     <summary>Packaging preview</summary>
     <div className="shopping-help-body">
       <p>{confirmed?'Your parcel includes':'Proposed packaging set'}</p>
-      {photos.length>0?<PackagingGallery photos={photos}/>:preview&&<div className="checkout-product-gallery">
+      {photos.length>0?(packagingOpen&&<PackagingGallery photos={photos} captions={packagingCaptions(theme?.['packaging-captions'])}/>):preview&&<div className="checkout-product-gallery">
         {products.length>1&&<label>Product preview
           <select value={preview.key} onChange={event=>setSelected(event.target.value)}>
             {products.map(({item,color,key})=><option key={key} value={key}>{item.name} · {color.name}</option>)}

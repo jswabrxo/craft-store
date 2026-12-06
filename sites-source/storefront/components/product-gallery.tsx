@@ -1,5 +1,6 @@
 'use client';
 
+import { GalleryPlayback } from './gallery-playback';
 import { useEffect, useState } from 'react';
 import { colorImageUrl, type ProductColor } from '@/lib/colors';
 import { ProductMagnifier } from './product-magnifier';
@@ -24,13 +25,7 @@ export function ProductGallery({ color, type, autoplay = true, showStock = true,
     : color;
 
   const frame = <div className="stock-frame"><ProductMagnifier type={type} color={main} animate={hasLifestyle} />
-    {autoplay && hasLifestyle && <button className="lens-toggle gallery-playback" type="button"
-      aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
-      onClick={() => setPaused(value => !value)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        {paused ? <path d="M8 4l13 8-13 8z" /> : <path d="M7 5v14M17 5v14" />}
-      </svg>
-    </button>}{showStock && <StockBadge color={color} />}</div>;
+    {autoplay && hasLifestyle && <GalleryPlayback paused={paused} onToggle={()=>setPaused(value=>!value)}/>}{showStock && <StockBadge color={color} />}</div>;
   if (!hasLifestyle && !(showSinglePreview && photoCount)) return frame;
   return <div className="product-gallery" data-photos={photoCount}>
     <div className="gallery-rail" aria-label="Product photos">

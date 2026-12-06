@@ -238,3 +238,10 @@
  font: 700 .95rem/1.4 Oxanium, Arial, sans-serif;
 }
 .arcade-theme-preview span { padding: .45rem; border: 2px solid; }
+
+.studio-packaging-preview:has(.packaging-gallery) { border:1px solid; border-radius:12px; padding:.65rem; }
+.studio-packaging-preview[data-packaging-theme="8bit"] { border-radius:0; }
+.studio-packaging-photo { display:grid;grid-template-columns:54px minmax(0,1fr);align-items:start;gap:.65rem; }
+.studio-packaging-photo > img { width:54px; height:54px; object-fit:cover; border-radius:6px; }
+.packaging-gallery-figure { margin:0;min-width:0; }
+.packaging-caption { margin-top:.5rem;overflow-wrap:anywhere; }

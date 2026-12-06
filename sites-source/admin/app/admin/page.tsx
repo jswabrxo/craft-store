@@ -18,6 +18,7 @@ import { SquarePhoto, squareCrop } from '@/components/square-photo';
 import { PaletteMixer } from '@/components/palette-mixer';
 import { fontSuggestions,googleFontUrl,parseGoogleFont,secondaryTones } from '@/lib/theme-fonts';
 import { colorImageUrl } from '@/lib/colors';
+import { packagingCaptions } from '@/lib/packaging-captions';
 import { PackagingGallery } from '@/components/packaging-gallery';
 import { RackEditor, uploadRackPhoto } from '@/components/rack-editor';
 import {api} from '@/lib/supabase';
@@ -79,6 +80,7 @@ export default function Admin(){
  function resetSelected(value:Drop|null){dispatchDrop({type:'reset',value});}
  const savedDrop=drops.find(d=>d.slug===selected?.slug);
  const packagingPhotos=[...new Set((selected?.theme['packaging-photos']??'').split('\n').filter(Boolean))].slice(0,4);
+ const captions=packagingCaptions(selected?.theme['packaging-captions']);
  const dropDirty=!!selected&&JSON.stringify(selected)!==JSON.stringify(savedDrop);
  const [orderCount,setOrderCount]=useState<number|null>(null);
  const [sort,setSort]=useState('review');
@@ -401,9 +403,33 @@ export default function Admin(){
     setMessage('Photos uploaded. Save the drop settings to publish them.');
    });
   }}/></label>
- <PackagingGallery key={selected.slug+packagingPhotos.join('|')} photos={packagingPhotos}/>
- <div className="studio-button-group">{packagingPhotos.map((path,index)=><button key={path} type="button" className="admin-action" disabled={busy}
-  onClick={()=>setThemeField('packaging-photos',packagingPhotos.filter(value=>value!==path).join('\n'))}>Remove photo {index+1}</button>)}</div>
+ <div className="studio-packaging-preview" data-packaging-theme={selected.theme.layout}
+  style={{color:selected.theme.ink,backgroundColor:selected.theme.surface,borderColor:selected.theme.accent}}>
+  <PackagingGallery key={selected.slug+packagingPhotos.join('|')} photos={packagingPhotos} captions={captions}/>
+ </div>
+ {packagingPhotos.map((path,index)=><div key={path} className="studio-packaging-photo">
+  <img src={colorImageUrl(path)} alt={'Packaging photo '+(index+1)}/>
+  <div>
+   <label>{index===0?'Lead photo caption (optional)':'Photo '+(index+1)+' caption (optional)'}
+    <input maxLength={160} value={Object.hasOwn(captions,path)?captions[path]:''} onChange={event=>{
+     const value=event.target.value;
+     setThemeField('packaging-captions',JSON.stringify({...captions,[path]:value}));
+    }}/></label>
+   <div className="studio-button-group">
+    {index>0&&<button type="button" className="admin-action" disabled={busy}
+     onClick={()=>setThemeField('packaging-photos',[path,...packagingPhotos.filter(value=>value!==path)].join('\n'))}>Make lead photo</button>}
+    {index<packagingPhotos.length-1&&<button type="button" className="admin-action" disabled={busy}
+     onClick={()=>{const reordered=[...packagingPhotos];[reordered[index],reordered[index+1]]=[reordered[index+1],reordered[index]];
+      setThemeField('packaging-photos',reordered.join('\n'));}}>Move down</button>}
+    <button type="button" className="admin-action" disabled={busy} onClick={()=>{
+     const remaining={...captions};
+     delete remaining[path];
+     setThemeField('packaging-photos',packagingPhotos.filter(value=>value!==path).join('\n'));
+     setThemeField('packaging-captions',JSON.stringify(remaining));
+    }}>Remove photo {index+1}</button>
+   </div>
+  </div>
+ </div>)}
  </div></details><details hidden={dropPanel!=='appearance'}><summary>Palette & fonts</summary><div className="studio-group">{field('heading_font_path','Custom title font URL (optional)')}{field('body_font_path','Custom body font URL (optional)')}
  <PaletteMixer key={selected.slug+':'+(selected.theme.layout??'aero')} layout={selected.theme.layout} apply={palette=>setSelected({...selected,theme:{...selected.theme,...palette}})}/>
  <div className="theme-editor">{['background','surface','accent','ink','sky',...Object.keys(secondaryTones)].map(k=><label key={k}>{secondaryTones[k as keyof typeof secondaryTones]??k}<input type="color" value={selected.theme[k]??selected.theme[['shadow-tone','hover-tone','detail-tone'].includes(k)?'accent':'background']??'#ffffff'} onChange={e=>setSelected({...selected,theme:{...selected.theme,[k]:e.target.value}})}/></label>)}</div>

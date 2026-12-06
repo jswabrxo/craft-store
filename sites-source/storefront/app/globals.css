@@ -2584,3 +2584,25 @@ html .topbar .compact-drop .dynamic-title {
   line-height: 1.2;
 }
 html[data-store-theme="8bit"] .topbar .compact-drop .dynamic-title { font-size: clamp(.8rem, 2vw, 1.25rem); }
+
+.packaging-gallery-figure { margin:0; min-width:0; }
+.packaging-caption {
+  margin-top:.55rem;
+  padding:.45rem .65rem;
+  color:var(--theme-ink);
+  background:var(--theme-surface);
+  border:1px solid var(--control-shadow,var(--theme-accent));
+  border-radius:.65rem;
+  font-family:var(--body-family,inherit);
+  overflow-wrap:anywhere;
+}
+html[data-store-theme="8bit"] .packaging-caption {
+  border-radius:0;
+  border-width:2px;
+  box-shadow:2px 2px var(--theme-shadow-tone,var(--theme-accent));
+}
+html[data-store-theme="profile"] .packaging-caption { border-radius:2px; }
+html[data-store-theme="lost-found"] .packaging-caption { border-style:dashed; }
+
+#rack-menu .drawer-shelf h3 a { min-height:52px; padding-inline:1rem; }
+#rack-menu .drawer-shelf ul { gap:.4rem; margin:.55rem .5rem 0; }
