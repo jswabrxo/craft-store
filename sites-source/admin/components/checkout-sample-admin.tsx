@@ -6,7 +6,7 @@ import {api} from '@/lib/supabase';
 
 type Sample={transfer_method?:string;transfer_reference?:string;tracking_code?:string|null;tracking_url?:string|null;code:string;state:string;created_at:string;transfer_amount:number|null};
 const choices:Record<string,string>={
- received:'Waiting for availability',payment_ready:'Confirm availability and show demo QR',
+ received:'Waiting for availability',payment_ready:'Confirm availability and show sample QR',
  transfer_reported:'Transfer reported',verified:'Verify sample transfer',payment_review:'Request payment correction',
  preparing:'Mark as preparing',shipped:'Mark as shipped',completed:'Complete sample',cancelled:'Cancel sample',
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import { CartIcon } from './cart-icon';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { api } from '@/lib/supabase';
 import { productPath, type Drop } from '@/lib/catalog';
@@ -123,6 +124,10 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
               }}><span>{item.name}</span><span>{peso(item.price)}</span></Link>
             </li>)}</ul>}
           </section>)}
+          <a className="drawer-wishlist" href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => {
+            event.preventDefault();
+            jumpTo('cart');
+          }}><span className="drawer-cart-label"><CartIcon className="drawer-cart-icon" /> Your cart</span> <span className="count">{count}</span></a>
           {showArchive && <details className="drawer-drop-archive">
             <summary>View previous drops</summary>
             {pastDropsError ? <p>Could not load previous drops. Reopen the menu to retry.</p>
@@ -130,10 +135,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
               : !pastDrops.length ? <p>No previous drops yet.</p>
               : <div className="drawer-archive-links">{pastDrops.map(drop => <a key={drop.slug} href={'/?drop='+encodeURIComponent(drop.slug)} aria-current={catalog?.drop.slug===drop.slug?'page':undefined}>{plainStorefrontText(drop.title)}</a>)}</div>}
           </details>}
-          <a className="drawer-wishlist" href="#cart" onClick={event => {
-            event.preventDefault();
-            jumpTo('cart');
-          }}>Your cart <span className="count">{count}</span></a>
+
         </nav>
       </dialog>
     </>

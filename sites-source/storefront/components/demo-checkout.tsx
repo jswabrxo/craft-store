@@ -40,7 +40,7 @@ const fulfillment:Record<string,[string,string,string]>={
  cancelled:['Your order was ','cancelled','.'],
 };
 type Order={payment_image?:string;drop_slug?:string;status_image?:string;status_image_caption?:string;stock_over_capacity?:boolean;unavailable_items?:string;availability_items?:{line_index?:number;name:string;color:string;stock:number|null;image_path?:string}[];qr_configured?:boolean;tracking_code?:string;tracking_url?:string;transfer_method?:string;code:string;total_centavos:number;payment_status:string;order_status:string;created_at:string;updated_at?:string;transfer_reported?:boolean;payment_ready?:boolean;payment_review?:boolean;qr_theme?:Record<string,string>};
-export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCart,checkCartCapacity}:{total:number;children:ReactNode;checkCartCapacity:()=>Promise<boolean>;removeStockChecks?:()=>void;clearPurchasedCart:(lines:ReturnType<typeof useRackSession>['cart'])=>void}){
+export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCart,checkCartCapacity,onSupportNavigate}:{onSupportNavigate?:(navigate:()=>void)=>void;total:number;children:ReactNode;checkCartCapacity:()=>Promise<boolean>;removeStockChecks?:()=>void;clearPurchasedCart:(lines:ReturnType<typeof useRackSession>['cart'])=>void}){
  const {cart,catalog}=useRackSession();const [mode,setMode]=useState<"checkout"|"status"|"stock-warning"|null>(null),[platform,setPlatform]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null);
  const [delivery,setDelivery]=useState('delivery');
  const [correcting,setCorrecting]=useState(false);
@@ -126,20 +126,28 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
    return ()=>{active=false;cancelAnimationFrame(frame);};
  },[]);
 
- function scrollToSupport(){
-   document.getElementById('message-us')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ function scrollToSupport(event: Event = new Event('odd-support-open')){
+   const navigate=()=>{
+     const target=document.getElementById('message-us');
+     if(!target)return;
+     target.focus({preventScroll:true});
+     window.dispatchEvent(event);
+     requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       window.scrollTo({top:document.documentElement.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+     }));
+   };
+   if(onSupportNavigate)onSupportNavigate(navigate);
+   else navigate();
  }
 
  function requestPaymentHelp(){
-   if(!order)return;
-   window.dispatchEvent(new CustomEvent('odd-payment-help',{detail:order.code}));
-   scrollToSupport();
+   if(order)scrollToSupport(new CustomEvent('odd-payment-help',{detail:order.code}));
  }
 
  if(sandbox)return <CheckoutSample/>;
 
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy)return;setBusy(true);setMessage('');const form=new FormData(e.currentTarget);
- try{request.current??=crypto.randomUUID();const address=form.get('fulfillment')==='delivery'?{country:'PH',...Object.fromEntries(['region','province','city','barangay','street','zip'].map(key=>[key,String(form.get(key)??'').trim()]))}:null;const result=await rpc('create_store_order_with_address',{p_shipping_address:address,p_name:form.get('name'),p_email:form.get('email'),p_request_id:request.current,p_contact_platform:platform||null,p_contact_handle:platform?String(form.get('social')??'').trim():null,p_items:cart.map(l=>({slug:l.slug,color:l.color.slug,quantity:l.quantity}))});setOrder(result);clearPurchasedCart(cart);setCode(result.code);rememberOrder(result.code);setMode(null);request.current=null;setMessage('Order request saved. Save your code now so you can check availability, payment, or shipping later.');}catch(err){setMessage(err instanceof Error?err.message:'Could not save order.');}finally{setBusy(false);}}
+ try{request.current??=crypto.randomUUID();const address=form.get('fulfillment')==='delivery'?{country:'PH',...Object.fromEntries(['region','province','city','barangay','street','zip'].map(key=>[key,String(form.get(key)??'').trim()]))}:null;const result=await rpc('create_store_order_with_address',{p_shipping_address:address,p_name:form.get('name'),p_email:form.get('email'),p_request_id:request.current,p_contact_platform:platform||null,p_contact_handle:platform?String(form.get('social')??'').trim():null,p_items:cart.map(l=>({slug:l.slug,color:l.color.slug,quantity:l.quantity}))});setOrder(result);clearPurchasedCart(cart);setCode(result.code);rememberOrder(result.code);setMode(null);request.current=null;setMessage('Order saved. Keep your code to check its status.');}catch(err){setMessage(err instanceof Error?err.message:'Could not save order.');}finally{setBusy(false);}}
  async function lookup(value=savedSelection||code){if(busy)return;setCopyFeedback(undefined);setCorrecting(false);setBusy(true);setMessage('');try{const result=await rpc('lookup_sample_order',{p_code:value});setOrder(result);if(result)rememberOrder(result.code);else setMessage('Order not found. Check the complete code. If the shop cancelled and removed the order, contact us for help.');}catch{setMessage('Could not check status. Please retry.');}finally{setBusy(false);}}
  return <div className="db-checkout checkout-icon-buttons">
  <div className="tray checkout-tray">
@@ -176,9 +184,13 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
    <h3>Order request</h3>
    <div className="checkout-contact"><label>Your name<input name="name" autoComplete="name" required minLength={2} maxLength={100}/></label>
    <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>
-   <label>Can we also contact you on social media? <select value={platform} onChange={e=>setPlatform(e.target.value)}>
-     <option value="">Email only</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option>
-   </select></label>
+   <fieldset className="checkout-social">
+    <legend>Social contact <small>(optional, choose one)</small></legend>
+    {(['facebook','instagram'] as const).map(option=><label key={option}>
+     <input type="checkbox" checked={platform===option} onChange={event=>setPlatform(event.target.checked?option:'')}/>
+     {option==='facebook'?'Facebook':'Instagram'}
+    </label>)}
+   </fieldset>
    {platform&&<label>{platform==='instagram'?'Instagram handle':'Facebook profile name or link'}<input name="social" required maxLength={150} pattern=".*\S.*" placeholder={platform==='instagram'?'@yourhandle':'Name or profile link'}/></label>}
    </div>
    <label>Delivery method<select name="fulfillment" value={delivery} onChange={e=>setDelivery(e.target.value)}>
@@ -209,7 +221,6 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
      pendingAvailability?'We’ll confirm stock before you can pay. Keep your order code or resume link.':'Keep your order code or resume link for payment updates.'}</p>
    {(pendingAvailability||order.unavailable_items)&&<p><a className="storefront-text-link" href="#message-us" onClick={event=>{
      event.preventDefault();
-     window.dispatchEvent(new Event('odd-support-open'));
      scrollToSupport();
    }}>Message us for more information</a></p>}
    {(pendingAvailability||unavailableLines)&&!!statusItems.length&&<aside className="availability-notice">
@@ -232,7 +243,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
     (exampleQr||order.payment_ready&&order.qr_theme&&Object.keys(order.qr_theme).some(key=>key.startsWith('qr-')&&order.qr_theme?.[key])
      ? <button type="button" onClick={()=>{payPanel.current?.focus({preventScroll:true});payPanel.current?.scrollIntoView();}}><CheckoutIcon kind="pay"/>Go to payment</button>
      : null)}
-   <button type="button" onClick={requestPaymentHelp}><CheckoutIcon kind="help"/>Already paid? Get help</button></div>
+   <button type="button" onClick={requestPaymentHelp}><CheckoutIcon kind="help"/>Payment help</button></div>
  {paymentImage && /^(https:\/\/|\/images\/)[^\s\\]+$/i.test(paymentImage) &&
   <figure className="order-status-art payment-status-art"><div className="order-artwork-frame"><img src={paymentImage} alt="Payment confirmed artwork" loading="lazy"/></div></figure>}
  </section>}
@@ -255,7 +266,6 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
  {['shipped','completed'].includes(order.order_status)&&<OrderTracking code={order.tracking_code} url={order.tracking_url}/>}</div></section>}
  <p className="checkout-support-link"><a className="storefront-text-link" href="#message-us" onClick={event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-   window.dispatchEvent(new Event('odd-support-open'));
    const target=document.getElementById('message-us');
    if(!target)return;
    event.preventDefault();

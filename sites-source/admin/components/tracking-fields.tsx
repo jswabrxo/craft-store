@@ -7,10 +7,10 @@ export function trackingFrom(form:FormData){
 }
 
 export function TrackingFields({code,url}: {code?:string|null;url?:string|null}){
- return <details className="order-tracking-fields" open={!!code||!!url||undefined}>
-  <summary>Shipping & tracking</summary>
+ return <fieldset className="order-tracking-fields">
+  <legend>Shipping & tracking</legend>
   <label>Tracking number<input name="tracking_code" maxLength={100} defaultValue={code??''} placeholder="Paste the waybill number"/></label>
-  <label>Tracking link<input name="tracking_url" type="url" pattern="https://.+" maxLength={500} defaultValue={url??''} placeholder="https://…"/></label>
-  <small>A number without a link opens J&amp;T’s tracker. For another courier, paste its tracking link.</small>
- </details>;
+  <label>Tracking link (optional)<input name="tracking_url" type="url" pattern="https://.+" maxLength={500} defaultValue={url??''} placeholder="https://…"/></label>
+  <small>Tracking links default to J&amp;T.</small>
+ </fieldset>;
 }

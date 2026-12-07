@@ -245,3 +245,11 @@
 .studio-packaging-photo > img { width:54px; height:54px; object-fit:cover; border-radius:6px; }
 .packaging-gallery-figure { margin:0;min-width:0; }
 .packaging-caption { margin-top:.5rem;overflow-wrap:anywhere; }
+
+.admin-page .admin-action.order-qr-action {
+  color:#fff;
+  background:#26595a;
+  border:1px solid #1f4a4b;
+  font-weight:700;
+}
+.order-tracking-fields legend { padding-inline:.25rem; font-weight:650; }

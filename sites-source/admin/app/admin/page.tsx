@@ -226,7 +226,7 @@ export default function Admin(){
    await navigator.clipboard.writeText([
      'Order '+o.code,
      'Total: ₱'+(o.total_centavos/100).toFixed(2),
-     'Payment: '+o.payment_status.replaceAll('_',' '),
+     'Payment: '+(o.payment_status==='demo_confirmed'?'Payment confirmed':o.payment_status==='demo_unpaid'?'Unpaid':o.payment_status.replaceAll('_',' ')),
      'Fulfillment: '+o.order_status.replaceAll('_',' '),
      ...o.items.map(item=>item.name+' · '+item.color+' × '+item.quantity),
      ...(o.tracking_code?['Tracking: '+o.tracking_code]:[]),
@@ -234,7 +234,7 @@ export default function Admin(){
    setMessage('Order summary copied.');
  })}>Copy order summary</button>
  </div><p>{o.email}</p>{o.shipping_address&&<address>{[o.shipping_address.street,o.shipping_address.barangay,o.shipping_address.city,o.shipping_address.province||o.shipping_address.region,o.shipping_address.zip].filter(Boolean).join(", ")}</address>}{o.contact_handle&&<p>{o.contact_platform==='facebook'?'Facebook':'Instagram'} · {o.contact_handle}</p>}<div className="admin-order-actions"><a className="admin-action admin-link-button" href={'mailto:'+encodeURIComponent(o.email)+'?subject='+encodeURIComponent('Your ODD OBJECTS order')+'&body='+encodeURIComponent('Your private order code is '+o.code+'. Open your order with this private link: https://odd-objects-craft-store.workspace-073240.chatgpt.site/#resume='+o.code+'\n\nKeep the link private.')}>Draft order email</a>
- {o.payment_status==='demo_unpaid'&&o.order_status!=='cancelled'&&<button className="admin-action" type="button" disabled={busy} onClick={()=>void action(()=>patch('store_orders','id=eq.'+o.id+'&payment_status=eq.demo_unpaid',{payment_ready:!o.payment_ready,unavailable_items:null}))}>{o.payment_ready?'Pause QR payment':'Confirm availability and show QR'}</button>}</div>
+ {o.payment_status==='demo_unpaid'&&o.order_status!=='cancelled'&&<button className="admin-action order-qr-action" type="button" disabled={busy} onClick={()=>void action(()=>patch('store_orders','id=eq.'+o.id+'&payment_status=eq.demo_unpaid',{payment_ready:!o.payment_ready,unavailable_items:null}))}>{o.payment_ready?'Pause payment QR':'Approve & show payment QR'}</button>}</div>
  {['transfer_verified','demo_confirmed'].includes(o.payment_status)&&o.order_status!=='cancelled'&&o.items.some(item=>colors.some(variant=>variant.product_slug===item.slug&&variant.name===item.color&&variant.stock_quantity===0))&&
   <button className="admin-action" type="button" disabled={busy} onClick={()=>{
    if(!window.confirm('Mark matching sold-out variants on later unpaid orders? Their QR will be paused.'))return;
@@ -284,7 +284,7 @@ export default function Admin(){
   await load();if(o.order_status==='ready'&&status==='preparing'){setOrderFilter('all');setFulfillmentFilter('');}
   setMessage('Order updated.');
  });
-}}><label>Payment status<select name="payment" defaultValue={o.payment_status}><option value="demo_unpaid">{o.transfer_reference?"Reported · awaiting verification":"Unpaid"}</option>{(!o.transfer_reference||o.payment_status==='demo_confirmed')&&<option value="demo_confirmed">Payment confirmed</option>}{o.transfer_reference&&<option value="transfer_verified">Transfer verified</option>}<option value="cancelled">Cancelled</option></select></label><label>Order status<select name="status" defaultValue={o.order_status}>{fulfillmentStatuses.map(s=><option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}</select><small>Ready deducts stock once. Moving back to Preparing restores a recorded Ready deduction.</small></label><TrackingFields code={o.tracking_code} url={o.tracking_url}/><button disabled={busy}>Save order update</button></form>
+}}><label>Payment status<select name="payment" defaultValue={o.payment_status}><option value="demo_unpaid">{o.transfer_reference?"Reported · awaiting verification":"Unpaid"}</option>{(!o.transfer_reference||o.payment_status==='demo_confirmed')&&<option value="demo_confirmed">Payment confirmed</option>}{o.transfer_reference&&<option value="transfer_verified">Transfer verified</option>}<option value="cancelled">Cancelled</option></select></label><label>Order status<select name="status" defaultValue={o.order_status}>{fulfillmentStatuses.map(s=><option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}</select><small>Ready deducts stock once. Moving back to Preparing restores a recorded Ready deduction.</small></label><TrackingFields code={o.tracking_code} url={o.tracking_url}/><button className="admin-action" disabled={busy}>Save order</button></form>
  {o.order_status==='cancelled'&&<button type="button" className="admin-action danger" disabled={busy} onClick={()=>{
    if(!window.confirm('Permanently delete this cancelled order and its status history? The customer’s resume link will stop working.'))return;
    void action(async()=>{

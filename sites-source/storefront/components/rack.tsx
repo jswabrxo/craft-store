@@ -29,6 +29,46 @@ export default function Rack() {
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
   const [compactTitle, setCompactTitle] = useState(false);
+  const cartDialog = useRef<HTMLDialogElement>(null);
+  const cartTrigger = useRef<HTMLElement | null>(null);
+  const cartCloseTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => {
+    window.clearTimeout(cartCloseTimer.current);
+    document.documentElement.classList.remove('cart-drawer-open');
+  }, []);
+
+  function openCart() {
+    const dialog = cartDialog.current;
+    if (!dialog || dialog.matches(':modal')) return;
+    cartTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.close();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    document.documentElement.classList.add('cart-drawer-open');
+  }
+
+  function closeCart(afterClose?: () => void) {
+    const dialog = cartDialog.current;
+    if (!dialog?.matches(':modal')) { afterClose?.(); return; }
+    if (cartCloseTimer.current !== undefined) return;
+    const finish = () => {
+      cartCloseTimer.current = undefined;
+      dialog.classList.remove('is-closing');
+      const scrollY = window.scrollY;
+      dialog.close();
+      dialog.show();
+      if (window.scrollY !== scrollY) window.scrollTo({top:scrollY,behavior:'instant'});
+      document.documentElement.classList.remove('cart-drawer-open');
+      cartTrigger.current?.focus({preventScroll:true});
+      afterClose?.();
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else {
+      dialog.classList.add('is-closing');
+      cartCloseTimer.current = window.setTimeout(finish, 180);
+    }
+  }
+
   const cartItems = cart.flatMap(line => {
     const item = products.find(product => product.slug === line.slug);
     return item ? [{ ...line, item }] : [];
@@ -78,6 +118,7 @@ export default function Rack() {
   }, [positionRef]);
 
   function scrollToSection(id: string) {
+    if (id === 'cart') { openCart(); return; }
     positionRef.current = null;
     const target = document.getElementById(id);
     if (!target) return;
@@ -125,7 +166,7 @@ export default function Rack() {
     {drop && (!drop.is_active || Date.parse(drop.preorder_closes_at??'')<=Date.now()) &&
       <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} artwork={drop.theme['closed-drop-image']} navigate={scrollToSection}/>}
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
-    <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
+    <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
     <header className="hero text-center">
       {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
@@ -138,7 +179,7 @@ export default function Rack() {
         <span>{arcadeSprite(['00100100','00011000','00111100','01111110','11011011','11111111','10100101','00111100'])}</span>
         <span>{arcadeSprite(['00111100','01111110','11011011','11111111','11111111','11111111','11011011','10000001'])}</span>
       </div>}
-      {retro && <div className="profile-strip"><strong>{plainStorefrontText(drop.brand_name)}</strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
+      {retro && <div className="profile-strip"><strong>{plainStorefrontText(drop.brand_name)}</strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
       {sari && <div className="tindahan-awning" aria-hidden="true"><i/><i/><i/></div>}
       <p className="eyebrow"><LinkedCopy text={drop?.hero_eyebrow??"Loading collection…"}/></p>
       <h1 className="dynamic-title"><span className="hero-title-wrap"><LinkedCopy text={drop?.title??"ODD OBJECTS"}/><HeroSparkles enabled={!sari && drop?.theme["hero-sparkles"]!=="off"} /></span></h1><ClickDecoration theme={drop?.theme} />{!retro && !sari && <FloatingStarBubble />}
@@ -158,12 +199,20 @@ export default function Rack() {
         </div>
         <div className="shelf-edge" aria-hidden="true" />
       </section>)}
+      <dialog ref={cartDialog} open id="cart-drawer" className="cart-shell" aria-labelledby="cart-title"
+        onCancel={event=>{event.preventDefault();closeCart();}}
+        onClick={event=>{
+          if(event.target!==event.currentTarget)return;
+          const bounds=event.currentTarget.getBoundingClientRect();
+          if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeCart();
+        }}>
       <section className="shelf wishlist" id="cart" tabIndex={-1} aria-labelledby="cart-title">
         <h3 id="cart-title">Your cart <span className="count">{count}</span></h3>
-        <DemoCheckout checkCartCapacity={checkCartCapacity} clearPurchasedCart={lines=>removeCartLines(lines)}
+        <button type="button" className="drawer-close cart-drawer-close" onClick={()=>closeCart()}>Close cart</button>
+        <DemoCheckout onSupportNavigate={closeCart} checkCartCapacity={checkCartCapacity} clearPurchasedCart={lines=>removeCartLines(lines)}
           removeStockChecks={checkedItems.length?()=>removeCartLines(checkedItems):undefined} total={drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) ? 0 : subtotal}>
           <CartIcon className="tray-cart-icon" />
-          {cartItems.length === 0 ? <div><p>Your cart is empty.</p><p className="muted">Tap “Add to cart” on a piece above.</p></div> :
+          {cartItems.length === 0 ? <div><p>Your cart is empty.</p></div> :
             <ul>{cartItems.map(({ item, color, quantity }) => (
               <li className="cart-line" data-line={item.slug+':'+color.slug} data-stock-check={needsCheck(item.slug,color.slug,quantity)} key={`${item.slug}:${color.slug}`}>
                 <div className="cart-thumb"><ColorArt type={item.type} color={color} decorative /></div>
@@ -180,6 +229,7 @@ export default function Rack() {
         </DemoCheckout>
         <div className="shelf-edge" aria-hidden="true" />
       </section>
+      </dialog>
     </div>
     <section className="about-panel" id="about" tabIndex={-1} aria-labelledby="about-title">
       {retro ? <>
