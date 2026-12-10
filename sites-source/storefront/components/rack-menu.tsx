@@ -1,4 +1,5 @@
 'use client';
+import {readStudio,shapes} from '@/lib/drop-studio';
 
 import { CartIcon } from './cart-icon';
 import {plainStorefrontText} from '@/lib/storefront-link';
@@ -19,6 +20,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
   const [pastDrops, setPastDrops] = useState<Pick<Drop,'slug'|'title'|'theme'>[] | null>(null);
   const [pastDropsError, setPastDropsError] = useState(false);
   const { count, position, catalog } = useRackSession();
+  const studio=readStudio(catalog?.drop.theme);
   const showArchive = catalog?.drop.theme?.['rack-menu-archive'] !== 'off';
   useEffect(() => {
     if (!open || !showArchive) return;
@@ -92,7 +94,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
     <>
       <button ref={trigger} id="rack-menu-trigger" className="rack-menu-trigger" type="button"
         aria-haspopup="dialog" aria-expanded={open} aria-controls="rack-menu" onClick={openMenu}>
-        <span aria-hidden="true">☰</span> Rack menu
+        <span aria-hidden="true">☰</span> {studio.copy?.['rack-menu']||'Rack menu'}
       </button>
       <dialog ref={dialog} id="rack-menu" className={`rack-drawer${closing ? ' is-closing' : ''}`}
         aria-labelledby="rack-menu-title" onKeyDown={containFocus}
@@ -113,7 +115,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
             <h3><a href={`#${shelf.id}`} onClick={event => {
               event.preventDefault();
               jumpTo(shelf.id);
-            }}>{plainStorefrontText(shelf.label)}</a></h3>
+            }}>{shapes[studio.shapes?.[shelf.id.slice(6)]??'']&&<span aria-hidden="true">{shapes[studio.shapes![shelf.id.slice(6)]]}</span>}{plainStorefrontText(shelf.label)}</a></h3>
             {shelf.products.length>0 && <ul>{shelf.products.map(item => <li key={item.slug}>
               <Link href={productPath(item.slug, catalog?.drop)} onNavigate={event => {
                 event.preventDefault();

@@ -2677,3 +2677,25 @@ main:not(.admin-page) .packaging-disclosure { padding:clamp(.55rem,2vw,.9rem); }
   .cart-shell:modal .packaging-disclosure { padding:.35rem; }
   .cart-shell:modal .packaging-disclosure .shopping-help-body { padding:.4rem; }
 }
+
+.drop-hero,.drop-residents { position:relative; isolation:isolate; }
+.drop-brand { position:relative; z-index:2; font-family:var(--label-family,monospace); font-weight:800; letter-spacing:.12em; }
+.drop-media { position:absolute; left:var(--media-x); top:var(--media-y); translate:-50% -50%; }
+.drop-media img,.drop-media button { display:block; width:100%; }
+.drop-media small { display:block; background:var(--theme-surface); color:var(--theme-ink); padding:.4rem; }
+.drop-mascot { position:relative; z-index:2; margin:.7rem auto; }
+.drop-mascot img { width:2.7rem; height:2.7rem; object-fit:contain; }
+.bato-placeholder { display:inline-grid; place-items:center; width:2.4rem; height:1.65rem; border-radius:54% 55% 45% 39%; background:#5b5368; color:white; }
+.drop-status,.drop-sign,.object-certificate { margin:.7rem auto; padding:.75rem; background:var(--theme-surface); color:var(--theme-ink); border:2px solid var(--theme-accent); }
+.drop-shelf { background-size:cover; background-position:center; }
+.shelf-shape { margin-inline-end:.55rem; color:var(--theme-accent); }
+.object-certificate p { white-space:pre-wrap; overflow-wrap:anywhere; }
+html[data-store-theme="sari-sari"] .drop-sign { border-style:double; font-weight:850; }
+html[data-store-theme="profile"] .drop-sign { border-style:dotted; text-shadow:1px 1px var(--theme-accent); }
+html[data-store-theme="8bit"] :is(.drop-sign,.drop-status,.object-certificate) { box-shadow:3px 3px var(--theme-shadow-tone,var(--theme-accent)); }
+@media(max-width:520px) { .drop-media { left:var(--media-mobile-x);top:var(--media-mobile-y); } }
+.wishlist-toggle { margin-block:.35rem .75rem; }
+.collectible-card { margin:0; }
+.drop-status img { display:block; max-width:min(100%,12rem); max-height:8rem; object-fit:contain; margin:0 auto .5rem; }
+.drop-mascot.drop-media { margin:0; }
+.drop-mascot.drop-media button img { width:100%;height:auto;max-height:8rem; }

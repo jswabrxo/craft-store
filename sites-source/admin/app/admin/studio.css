@@ -253,3 +253,8 @@
   font-weight:700;
 }
 .order-tracking-fields legend { padding-inline:.25rem; font-weight:650; }
+
+.media-placement-preview { position:relative;min-height:220px;overflow:hidden;border:1px solid currentColor;touch-action:none;cursor:grab; }
+.media-placement-preview > span { position:absolute;translate:-50% -50%;text-align:center;pointer-events:none; }
+.media-placement-preview img { display:block;width:100%;max-height:185px;object-fit:contain; }
+.studio-media-fields { display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem; }

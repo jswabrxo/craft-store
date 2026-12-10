@@ -108,7 +108,7 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
 }
 
 export async function uploadRackPhoto(file:File,token:string){
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5_000_000) throw Error('Choose a JPG, PNG, or WebP under 5 MB.');
+  if (!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type) || file.size>5_000_000) throw Error('Choose a JPG, PNG, WebP, or GIF under 5 MB.');
   const extension=file.type.split('/')[1];
   const path='catalog/'+crypto.randomUUID()+'.'+extension;
   const result=await fetch(projectUrl+'/storage/v1/object/product-images/'+path,{method:'POST',body:file,headers:{apikey:publishableKey,Authorization:'Bearer '+token,'Content-Type':file.type}});

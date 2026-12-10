@@ -1,4 +1,7 @@
 'use client';
+
+import { DropStudioEditor } from '@/components/drop-studio-editor';
+import { BRAND, readStudio } from '@/lib/drop-studio';
 import {closedDropArt} from '@/lib/closed-drop-art';
 import {backgroundOptions,themeBackground} from '@/lib/theme-backgrounds';
 import eightBitPalette from '@/lib/eight-bit-palette.json';
@@ -147,7 +150,7 @@ export default function Admin(){
  {p.status==='draft'&&<button type="button" className="admin-action danger" disabled={busy} onClick={()=>setRemoveColor(removeColor===c.slug?'':c.slug)}>Remove draft color</button>}
  {p.status==='draft'&&removeColor===c.slug&&<div><p>Remove {c.name} from this draft?</p><button type="button" disabled={busy} onClick={()=>void action(async()=>{await api('/rest/v1/product_colors?product_slug=eq.'+encodeURIComponent(p.slug)+'&slug=eq.'+encodeURIComponent(c.slug),{method:'DELETE'},token);setRemoveColor('');await load();setMessage('Color removed.');})}>Confirm removal</button></div>}
  </form>)}</article>)}</details>;
- return <main className="admin-page"><header><Link className="admin-action admin-link-button" href="https://odd-objects-craft-store.workspace-073240.chatgpt.site/">Open storefront</Link><p className="eyebrow">ODD OBJECTS / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" onClick={()=>{void api('/auth/v1/logout',{method:'POST'},token).catch(()=>{});setToken('');setOrders([]);setOrderCount(null);}}>Sign out</button>}</header>{!token&&<p role="status">{message}</p>}
+ return <main className="admin-page"><header><Link className="admin-action admin-link-button" href="https://odd-objects-craft-store.workspace-073240.chatgpt.site/">Open storefront</Link><p className="eyebrow">{BRAND} / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" onClick={()=>{void api('/auth/v1/logout',{method:'POST'},token).catch(()=>{});setToken('');setOrders([]);setOrderCount(null);}}>Sign out</button>}</header>{!token&&<p role="status">{message}</p>}
  {!token?<section className="admin-panel"><h2>Admin sign in</h2><form className="store-form" onSubmit={login}><label>Email<input name="email" type="email" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={busy}>Sign in</button></form><p>Only accounts assigned the store_admin role by the project owner can manage this store. Create your first user in Supabase Authentication, then follow the repository’s ADMIN_SETUP.md.</p></section>:<>
  <div className="studio-toolbar">
   {['rack','collections','orders'].includes(workspace)&&<div className="drop-toolbar-row"><label>{workspace==='orders'?'Products from drop':'Editing drop'} <select value={selected?.slug??''} disabled={busy} onChange={e=>{
@@ -336,7 +339,7 @@ export default function Admin(){
    }}>Disable method</button>}
   </form>)}
  </details>}
- {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return patch('drops','slug=eq.'+encodeURIComponent(selected.slug),{...selected,preorder_opens_at:selected.preorder_opens_at||null,preorder_closes_at:selected.preorder_closes_at||null});});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
+ {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return patch('drops','slug=eq.'+encodeURIComponent(selected.slug),{...selected,brand_name:BRAND,preorder_opens_at:selected.preorder_opens_at||null,preorder_closes_at:selected.preorder_closes_at||null});});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
  <details className="studio-card" hidden={dropPanel!=='sales'}><summary>Contact & archive</summary><div className="studio-group"><label>Shop Instagram handle<input maxLength={31} pattern="@?[A-Za-z0-9_.]{1,30}" placeholder="@yourshop" value={selected.theme['instagram-handle']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'instagram-handle':e.target.value}})}/></label>
   <label>Order review hours or expected response time<input value={selected.theme['order-review-hours']??''} maxLength={160} placeholder="Example: Transfers are reviewed after 6 PM Philippine time." onChange={e=>setThemeField('order-review-hours',e.target.value)}/></label>
   <label><input type="checkbox" checked={selected.theme['rack-menu-archive']!=='off'} onChange={e=>setThemeField('rack-menu-archive',e.target.checked?'on':'off')}/> Show previous drops in this drop’s Rack menu</label>
@@ -349,14 +352,31 @@ export default function Admin(){
    setThemeField(key,colorImageUrl(path));
    setMessage('Artwork uploaded. Save collection to publish it.');
  })} hidden={dropPanel!=='sales'}/>
+ <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Visual storefront editor</summary>
+  <DropStudioEditor key={selected.slug} theme={selected.theme}
+   shelves={shelves.filter(shelf=>shelf.drop_slug===selected.slug)}
+   products={products.filter(product=>product.drop_slug===selected.slug).map(product=>({slug:product.slug,name:product.name}))}
+   library={[...new Set([...drops,selected].flatMap(drop=>{const config=readStudio(drop.theme);return [...(config.library??[]),...Object.values(config.media??{}).flatMap(item=>item?.image?[item.image]:[])];}))]}
+   onChange={setThemeField} upload={file=>uploadRackPhoto(file,token)}/>
+ </details>
  <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Theme</summary><div className="studio-group">
   <label>Storefront style<select value={selected.theme.layout??'aero'} onChange={e=>setSelected({...selected,theme:{...selected.theme,...(e.target.value==='8bit'?eightBitPalette:e.target.value==='lost-found'?lostFoundPalette:{}),layout:e.target.value}})}>
    <ThemeOptions/>
   </select></label>
+  <label>Copy custom appearance from<select value="" onChange={event=>{
+   const source=drops.find(drop=>drop.slug===event.target.value);
+   if(!source)return;
+   const appearance=readStudio(source.theme);
+   const target=readStudio(selected.theme);
+   const {certificates,shapes,statuses,...decor}=appearance;
+   const keys=Object.keys(source.theme).filter(key=>key==='layout'||key.startsWith('background-')||key.endsWith('-google-font')||['background','surface','accent','ink','sky','button-tone','rack-tone','shadow-tone','hover-tone'].includes(key));
+   const palette=Object.fromEntries(keys.map(key=>[key,source.theme[key]]));
+   setSelected({...selected,theme:{...selected.theme,...palette,layout:palette.layout==='last-trip'?'aero':palette.layout??'aero','drop-studio':JSON.stringify({...target,...decor})}});
+  }}><option value="">Choose a drop</option>{drops.filter(drop=>drop.slug!==selected.slug).map(drop=><option key={drop.slug} value={drop.slug}>{drop.title}</option>)}</select></label>
   <small>Saved per drop. The active drop sets the storefront style.</small>
   {selected.theme.layout==='8bit'&&<div className="arcade-theme-preview" style={{background:themeBackground(selected.theme),color:selected.theme.ink,borderColor:selected.theme.accent}}>
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;800&display=swap"/>
-   <strong>8-bit Arcade</strong>
+   <strong>PA-EXTEND PO</strong>
    <span style={{background:selected.theme['button-tone']}}>Browse the rack</span>
   </div>}
   {selected.theme.layout==='profile'&&<label>About brand image URL<input type="text" inputMode="url" pattern="https://.+|/[^/].*" placeholder="/images/profile-brand.webp" value={selected.theme['profile-image']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'profile-image':e.target.value}})}/><small>Use a public HTTPS image URL. Clear it to restore the default photo.</small></label>}
@@ -516,12 +536,11 @@ function ThemeOptions() {
  return <>
   <option value="aero">Frutiger Aero</option>
   <option value="professional">Professional</option>
-  <option value="profile">MySpace era / Jejemon profile</option>
-  <option value="sari-sari">Sari-Sari Counter</option>
+  <option value="profile">{'GM POH :">'}</option>
+  <option value="sari-sari">BAWAL MANGUTANG</option>
   <option value="fiesta">Fiesta sa Kanto</option>
-  <option value="8bit">8-bit Arcade</option>
+  <option value="8bit">PA-EXTEND PO</option>
   <option value="lost-found">Lost &amp; Found, 2009</option>
-  <option value="last-trip">Last Trip</option>
  </>;
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import {BRAND,readStudio} from '@/lib/drop-studio';
 import { CheckoutIcon } from './checkout-icon';
 import { ResumeInfo } from './resume-info';
 import { OrderTracking } from './order-tracking';
@@ -244,6 +245,13 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
      ? <button type="button" onClick={()=>{payPanel.current?.focus({preventScroll:true});payPanel.current?.scrollIntoView();}}><CheckoutIcon kind="pay"/>Go to payment</button>
      : null)}
    <button type="button" onClick={requestPaymentHelp}><CheckoutIcon kind="help"/>Payment help</button></div>
+ {(order?.payment_status==='transfer_verified'||order?.payment_status==='demo_confirmed')&&
+  <aside className="drop-sign collectible-card">
+   <strong>Specimen card · {order.code.slice(-6)}</strong>
+   <p>{BRAND} · {catalog?.drop.title} · Kalat acquired {peso(order.total_centavos/100)}</p>
+   <p>{readStudio(catalog?.drop.theme).dialogue?.split('\n').find(Boolean)||'Bato approves this kalat.'}</p>
+   <small>Collectible only</small>
+  </aside>}
  {paymentImage && /^(https:\/\/|\/images\/)[^\s\\]+$/i.test(paymentImage) &&
   <figure className="order-status-art payment-status-art"><div className="order-artwork-frame"><img src={paymentImage} alt="Payment confirmed artwork" loading="lazy"/></div></figure>}
  </section>}
@@ -258,9 +266,9 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
    if(order.drop_slug)url.searchParams.set('drop',order.drop_slug);
    url.hash='resume='+order.code;
    if(!navigator.share){setCopyFeedback({kind:'link',text:'Sharing is unavailable here. Use Email order code or copy the code above.'});return;}
-   try {await navigator.share({title:'ODD OBJECTS private order link',url:url.href});}
+   try {await navigator.share({title:BRAND+' private order link',url:url.href});}
    catch(error){if(!(error instanceof DOMException&&error.name==='AbortError'))setCopyFeedback({kind:'link',text:'Could not open sharing. Try Email order code.'});}
- }}><CheckoutIcon kind="link"/>Share private order link</button><ResumeInfo/></div><a className="storefront-text-link email-order-code" href={'mailto:?subject='+encodeURIComponent('My ODD OBJECTS order code')+'&body='+encodeURIComponent('Order code: '+order.code+'\n\nPrivate order link: '+(typeof window==='undefined'?'':new URL('/'+(order.drop_slug?'?drop='+encodeURIComponent(order.drop_slug):'')+'#resume='+order.code,window.location.origin).href))}>Email order code</a><span role="status">{copyFeedback?.kind==='link'?copyFeedback.text:''}</span></div></div><div className="order-progress"><h3>Order progress</h3><div className="checkout-actions"><button type="button" disabled={busy} onClick={()=>void lookup(order.code)}><CheckoutIcon kind="refresh"/>{busy?'Refreshing…':'Refresh order status'}</button></div><p className="order-state">Payment<br/><strong>{order.payment_status==='cancelled'?'Cancelled':order.payment_status==='transfer_verified'?'Transfer verified':order.payment_status==='demo_confirmed'?'Payment confirmed':order.transfer_reported?'Transfer reported · awaiting verification':'Pending'}</strong></p><p className="order-state">Fulfillment<br/>{(fulfillment[order.order_status]??['Order status: ',order.order_status,'']).map((part,index)=>index===1?<strong key={index}>{part}</strong>:part)}</p>
+ }}><CheckoutIcon kind="link"/>Share private order link</button><ResumeInfo/></div><a className="storefront-text-link email-order-code" href={'mailto:?subject='+encodeURIComponent('My order code')+'&body='+encodeURIComponent('Order code: '+order.code+'\n\nPrivate order link: '+(typeof window==='undefined'?'':new URL('/'+(order.drop_slug?'?drop='+encodeURIComponent(order.drop_slug):'')+'#resume='+order.code,window.location.origin).href))}>Email order code</a><span role="status">{copyFeedback?.kind==='link'?copyFeedback.text:''}</span></div></div><div className="order-progress"><h3>Order progress</h3><div className="checkout-actions"><button type="button" disabled={busy} onClick={()=>void lookup(order.code)}><CheckoutIcon kind="refresh"/>{busy?'Refreshing…':'Refresh order status'}</button></div><p className="order-state">Payment<br/><strong>{order.payment_status==='cancelled'?'Cancelled':order.payment_status==='transfer_verified'?'Transfer verified':order.payment_status==='demo_confirmed'?'Payment confirmed':order.transfer_reported?'Transfer reported · awaiting verification':'Pending'}</strong></p><p className="order-state">Fulfillment<br/>{(fulfillment[order.order_status]??['Order status: ',order.order_status,'']).map((part,index)=>index===1?<strong key={index}>{part}</strong>:part)}</p>
  {statusImage && /^(https:\/\/|\/images\/)[^\s\\]+$/i.test(statusImage) &&
    <figure className="order-status-art"><div className="order-artwork-frame"><img src={statusImage} alt="Order status artwork" loading="lazy"/></div>{statusCaption&&<figcaption>{statusCaption}</figcaption>}</figure>}
  {['shipped','completed'].includes(order.order_status)&&<OrderTracking code={order.tracking_code} url={order.tracking_url}/>}</div></section>}

@@ -1,4 +1,6 @@
 'use client';
+import {BRAND,readStudio,shapes,safeMedia} from '@/lib/drop-studio';
+import {DropMedia,DropResidents} from './drop-decor';
 import {closedDropArt} from '@/lib/closed-drop-art';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { LinkedCopy } from './linked-copy';
@@ -23,9 +25,12 @@ import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations
 import { RackMotion } from './product-motion';
 import RackMenu from './rack-menu';
 export default function Rack() {
-  const { catalog, catalogError, loadingDrop, retryCatalog, cart, count, changeQuantity, position: positionRef } = useRackSession();
+  const { catalog, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
   const products=catalog?.products??[];
   const drop=catalog?.drop;
+  const studio=readStudio(drop?.theme);
+  const copy=studio.copy??{};
+  const available=products.filter(product=>colors?.[product.slug]?.some(color=>color.stock_quantity!==0));
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
   const [compactTitle, setCompactTitle] = useState(false);
@@ -69,6 +74,19 @@ export default function Rack() {
     }
   }
 
+  const [saved,setSaved]=useState<string[]>([]);
+  useEffect(()=>{
+    try {
+      const value=JSON.parse(localStorage.getItem('catalog-wishlist')??'[]');
+      if(Array.isArray(value))setSaved(value.filter(item=>typeof item==='string'));
+    } catch { /* A blocked browser storage does not prevent shopping. */ }
+  },[]);
+  function saveProduct(slug:string) {
+    const next=saved.includes(slug)?saved.filter(value=>value!==slug):[...saved,slug];
+    setSaved(next);
+    try { localStorage.setItem('catalog-wishlist',JSON.stringify(next)); } catch {}
+  }
+  const savedHere=products.filter(item=>saved.includes(item.slug));
   const cartItems = cart.flatMap(line => {
     const item = products.find(product => product.slug === line.slug);
     return item ? [{ ...line, item }] : [];
@@ -168,7 +186,9 @@ export default function Rack() {
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
     <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
-    <header className="hero text-center">
+    <header className="hero text-center drop-hero">
+      <DropMedia item={studio.media?.cover} label="Drop cover"/>
+      <p className="drop-brand">{BRAND}</p>
       {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
         <span className="scrapbook-star">★</span>
         <span className="scrapbook-note"><b>FOUND!</b><i>2009</i></span>
@@ -185,20 +205,26 @@ export default function Rack() {
       <h1 className="dynamic-title"><span className="hero-title-wrap"><LinkedCopy text={drop?.title??"ODD OBJECTS"}/><HeroSparkles enabled={!sari && drop?.theme["hero-sparkles"]!=="off"} /></span></h1><ClickDecoration theme={drop?.theme} />{!retro && !sari && <FloatingStarBubble />}
       <div className="drop-label"><LinkedCopy text={drop?.preorder_details}/></div>
       <p className="intro"><LinkedCopy text={drop?.hero_copy}/></p>
-      <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> Browse {plainStorefrontText(drop?.title??"collection")}</a>
+      <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> {copy.browse||"Browse "+plainStorefrontText(drop?.title??"collection")}</a>
       <a className="browse about-link" href="#about" onClick={event => followSection(event, 'about')}><span aria-hidden="true">↓</span> About</a>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
+      <DropResidents key={drop?.slug} studio={studio} layout={drop?.theme.layout}/>
+      {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
     </header>
     <div className="rack" id="collection" tabIndex={-1}>
       <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
       <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
-      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)]).map(([number, title, items]) => <section className="shelf" key={number as string} aria-labelledby={`shelf-${number}`}>
-        <h3 id={`shelf-${number}`} tabIndex={-1}>{title as string}</h3>
+      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)]).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
+        <h3 id={`shelf-${number}`} tabIndex={-1}>{shapes[studio.shapes?.[number as string]??'']&&<span className="shelf-shape" aria-hidden="true">{shapes[studio.shapes![number as string]]}</span>}{title as string}</h3>
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
-          {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item} />)}
+          {(items as import('@/lib/catalog').Product[]).map(item => <div key={item.slug}><RackCard item={item}/><button type="button" className="browse wishlist-toggle" aria-pressed={saved.includes(item.slug)} onClick={()=>saveProduct(item.slug)}>{saved.includes(item.slug)?'Saved':'Save'}<span className="sr-only"> {item.name}</span></button></div>)}
         </div>
         <div className="shelf-edge" aria-hidden="true" />
       </section>)}
+      {savedHere.length>0&&<details className="drop-sign"><summary>Wishlist · {savedHere.length}</summary>
+        <p>{savedHere.length===1?'Isa pa lang. Behave pa.':savedHere.length<4?'May pattern na tayo.':'Bato is taking inventory of your kalat.'}</p>
+        <ul>{savedHere.map(item=><li key={item.slug}><Link href={productPath(item.slug,drop)}>{item.name}</Link></li>)}</ul>
+      </details>}
       <dialog ref={cartDialog} open id="cart-drawer" className="cart-shell" aria-labelledby="cart-title"
         onCancel={event=>{event.preventDefault();closeCart();}}
         onClick={event=>{
@@ -207,12 +233,12 @@ export default function Rack() {
           if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeCart();
         }}>
       <section className="shelf wishlist" id="cart" tabIndex={-1} aria-labelledby="cart-title">
-        <h3 id="cart-title">Your cart <span className="count">{count}</span></h3>
+        <h3 id="cart-title">{copy.cart||'Your cart'} <span className="count">{count}</span></h3>
         <button type="button" className="drawer-close cart-drawer-close" onClick={()=>closeCart()}>Close cart</button>
         <DemoCheckout onSupportNavigate={closeCart} checkCartCapacity={checkCartCapacity} clearPurchasedCart={lines=>removeCartLines(lines)}
           removeStockChecks={checkedItems.length?()=>removeCartLines(checkedItems):undefined} total={drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) ? 0 : subtotal}>
           <CartIcon className="tray-cart-icon" />
-          {cartItems.length === 0 ? <div><p>Your cart is empty.</p></div> :
+          {cartItems.length === 0 ? <div><p>{copy['empty-cart']||'Your cart is empty.'}</p></div> :
             <ul>{cartItems.map(({ item, color, quantity }) => (
               <li className="cart-line" data-line={item.slug+':'+color.slug} data-stock-check={needsCheck(item.slug,color.slug,quantity)} key={`${item.slug}:${color.slug}`}>
                 <div className="cart-thumb"><ColorArt type={item.type} color={color} decorative /></div>
@@ -235,7 +261,7 @@ export default function Rack() {
       {retro ? <>
         <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
       </> : <>
-        <h2 id="about-title" className="dynamic-title">About <LinkedCopy text={drop?.brand_name??'ODD OBJECTS'}/></h2>
+        <h2 id="about-title" className="dynamic-title">About {BRAND}</h2>
         <p><LinkedCopy text={drop?.about_copy}/></p>
       </>}
 

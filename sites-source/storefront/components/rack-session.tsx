@@ -1,4 +1,5 @@
 'use client';
+import {BRAND,readStudio,safeMedia} from '@/lib/drop-studio';
 import {themeBackground} from '@/lib/theme-backgrounds';
 
 import {plainStorefrontText} from '@/lib/storefront-link';
@@ -107,9 +108,12 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty('--heading-family',family);
     document.documentElement.style.setProperty('--body-family',drop.body_font_key==='serif'?'Georgia,serif':drop.body_font_key==='monospace'?'ui-monospace,monospace':'Arial,sans-serif');
     const root=document.documentElement;
-    root.style.setProperty('--store-canvas',themeBackground(drop.theme));
+    const studio=readStudio(drop.theme);
+    const background=studio.media?.background;
+    const backdrop=!background?.hidden&&safeMedia(background?.image);
+    root.style.setProperty('--store-canvas',backdrop?'linear-gradient(#ffffff55,#ffffff55), url('+JSON.stringify(backdrop)+') center / cover fixed':themeBackground(drop.theme));
     if(drop.theme.layout==='8bit')root.style.setProperty('--arcade-hero',themeBackground(drop.theme,'hero'));
-    root.dataset.storeTheme = drop.theme.layout ?? 'aero';
+    root.dataset.storeTheme = !drop.theme.layout||drop.theme.layout==='last-trip'?'aero':drop.theme.layout;
     const faces:FontFace[]=[];
     const links:HTMLLinkElement[]=[];
     let active=true;
@@ -130,7 +134,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
       void face.load().then(loaded=>{if(active){document.fonts.add(loaded);root.style.setProperty('--'+key+'-family','Store'+key);}}).catch(()=>{});
       }
     }
-    document.title=plainStorefrontText(drop.brand_name)+' · '+plainStorefrontText(drop.title);
+    document.title=BRAND+' · '+plainStorefrontText(drop.title);
     return ()=>{
       delete root.dataset.storeTheme;
       root.style.removeProperty('--store-canvas');

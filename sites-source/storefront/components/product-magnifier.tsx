@@ -1,10 +1,14 @@
 'use client';
+import {readStudio} from '@/lib/drop-studio';
+import {useRackSession} from './rack-session';
 
 import { useState, type PointerEvent } from 'react';
 import { ColorArt } from './color-controls';
 import type { ProductColor } from '@/lib/colors';
 
 export function ProductMagnifier({ type, color, animate, photo, onZoomChange }: { type?: string; color?: ProductColor; animate?: boolean; photo?: {src:string;alt:string}; onZoomChange?: (enabled:boolean)=>void }) {
+  const {catalog}=useRackSession();
+  const zoomLabel=readStudio(catalog?.drop.theme).copy?.zoom||'Lapit Mo Nga';
   const [enabled, setEnabled] = useState(false);
 
   function moveLens(event: PointerEvent<HTMLDivElement>) {
@@ -27,7 +31,7 @@ export function ProductMagnifier({ type, color, animate, photo, onZoomChange }: 
         onClick={() => { setEnabled(!enabled); onZoomChange?.(!enabled); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" />
-        </svg> Zoom
+        </svg> {zoomLabel}
       </button>
     </div>
   );
