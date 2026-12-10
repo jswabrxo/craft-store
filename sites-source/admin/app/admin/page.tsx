@@ -1,5 +1,7 @@
 'use client';
 
+import { MoreDropSettings } from '@/components/more-drop-settings';
+import { FeaturedEditor } from '@/components/featured-editor';
 import { DropStudioEditor } from '@/components/drop-studio-editor';
 import { BRAND, readStudio } from '@/lib/drop-studio';
 import {closedDropArt} from '@/lib/closed-drop-art';
@@ -342,8 +344,8 @@ export default function Admin(){
  {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return patch('drops','slug=eq.'+encodeURIComponent(selected.slug),{...selected,brand_name:BRAND,preorder_opens_at:selected.preorder_opens_at||null,preorder_closes_at:selected.preorder_closes_at||null});});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
  <details className="studio-card" hidden={dropPanel!=='sales'}><summary>Contact & archive</summary><div className="studio-group"><label>Shop Instagram handle<input maxLength={31} pattern="@?[A-Za-z0-9_.]{1,30}" placeholder="@yourshop" value={selected.theme['instagram-handle']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'instagram-handle':e.target.value}})}/></label>
   <label>Order review hours or expected response time<input value={selected.theme['order-review-hours']??''} maxLength={160} placeholder="Example: Transfers are reviewed after 6 PM Philippine time." onChange={e=>setThemeField('order-review-hours',e.target.value)}/></label>
-  <label><input type="checkbox" checked={selected.theme['rack-menu-archive']!=='off'} onChange={e=>setThemeField('rack-menu-archive',e.target.checked?'on':'off')}/> Show previous drops in this drop’s Rack menu</label>
-  <label><input type="checkbox" checked={selected.theme['show-in-archive']!=='off'} onChange={e=>setSelected({...selected,theme:{...selected.theme,'show-in-archive':e.target.checked?'on':'off'}})}/> List in View previous drops</label>
+  <label><input type="checkbox" checked={selected.theme['rack-menu-archive']!=='off'} onChange={e=>setThemeField('rack-menu-archive',e.target.checked?'on':'off')}/> Show Taym Machine in this drop’s Rack menu</label>
+  <label><input type="checkbox" checked={selected.theme['show-in-archive']!=='off'} onChange={e=>setSelected({...selected,theme:{...selected.theme,'show-in-archive':e.target.checked?'on':'off'}})}/> List in Taym Machine</label>
   <small>Only published, inactive drops appear in the menu. This setting controls listing; published drops can still be opened by link.</small>
 
  </div></details>
@@ -352,6 +354,16 @@ export default function Admin(){
    setThemeField(key,colorImageUrl(path));
    setMessage('Artwork uploaded. Save collection to publish it.');
  })} hidden={dropPanel!=='sales'}/>
+ <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Featured carousel</summary>
+  <FeaturedEditor key={selected.slug} theme={selected.theme}
+   products={products.filter(item=>item.drop_slug===selected.slug).map(item=>({slug:item.slug,name:item.name}))}
+   collections={drops} save={value=>setThemeField('featured',value)} upload={file=>uploadRackPhoto(file,token)}/>
+ </details>
+ <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Mascots, modes & community</summary>
+  <MoreDropSettings key={selected.slug} studio={readStudio(selected.theme)} save={value=>setThemeField('drop-studio',JSON.stringify(value))}
+   upload={file=>uploadRackPhoto(file,token)}
+   swatches={colors.flatMap(color=>{const product=products.find(item=>item.slug===color.product_slug&&item.drop_slug===selected.slug);return product?[{id:product.slug+':'+color.slug,label:product.name+' · '+color.name}]:[];})}/>
+ </details>
  <details className="studio-card" hidden={dropPanel!=='appearance'}><summary>Visual storefront editor</summary>
   <DropStudioEditor key={selected.slug} theme={selected.theme}
    shelves={shelves.filter(shelf=>shelf.drop_slug===selected.slug)}
@@ -383,6 +395,8 @@ export default function Admin(){
 
  </div></details>
 <details hidden={dropPanel!=='appearance'}><summary>Loading screen</summary><div className="studio-group">
+ <label><input type="checkbox" checked={selected.theme['loading-progress']!=='off'} onChange={e=>setThemeField('loading-progress',e.target.checked?'on':'off')}/> Show loading indicator</label>
+ <label><input type="checkbox" checked={selected.theme['loading-mascot']==='on'} onChange={e=>setThemeField('loading-mascot',e.target.checked?'on':'off')}/> Show Bato on loading screen</label>
  <label>Loading font<select value={selected.theme['loading-font']??''} onChange={e=>setThemeField('loading-font',e.target.value)}>
  <option value="">System default</option>{fontSuggestions.map(font=><option key={font.role} value={font.role}>Theme {font.role} font</option>)}
  </select></label>

@@ -8,6 +8,13 @@ export type Placement = { image?:string; hidden?:boolean; x?:number; y?:number; 
 export type Studio = {
   media?:Partial<Record<Slot,Placement>>;
   library?: string[];
+  expressions?: {image?:string;message?:string}[];
+  swatches?: Record<string,string>;
+  swatchShades?: Record<string,string>;
+  brownout?: {enabled?:boolean;preset?:string;background?:string;mascot?:string;decoration?:string;shade?:string};
+  rocks?: {id:string;name:string;bio:string;image?:string}[];
+  poll?: {id:string;question:string;options:{id:string;label:string}[]};
+  visitorLabel?: string;
   shapes?:Record<string,string>;
   copy?:Record<string,string>;
   notices?:string;

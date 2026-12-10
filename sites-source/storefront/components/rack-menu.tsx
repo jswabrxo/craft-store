@@ -131,7 +131,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
             jumpTo('cart');
           }}><span className="drawer-cart-label"><CartIcon className="drawer-cart-icon" /> Your cart</span> <span className="count">{count}</span></a>
           {showArchive && <details className="drawer-drop-archive">
-            <summary>View previous drops</summary>
+            <summary>Taym Machine</summary>
             {pastDropsError ? <p>Could not load previous drops. Reopen the menu to retry.</p>
               : pastDrops === null ? <p>Loading previous drops…</p>
               : !pastDrops.length ? <p>No previous drops yet.</p>

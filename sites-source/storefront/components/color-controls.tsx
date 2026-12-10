@@ -1,4 +1,6 @@
 'use client';
+import {hex} from '@/lib/featured';
+import {readStudio,safeMedia} from '@/lib/drop-studio';
 
 /* Supabase product photos are already sized and served by Storage. */
 /* eslint-disable @next/next/no-img-element */
@@ -25,6 +27,7 @@ export function ColorChooser({ slug, name, options, color, select }: {
   select: (slug: string) => void;
 }) {
   const { cart, catalog } = useRackSession();
+  const {swatches,swatchShades}=readStudio(catalog?.drop.theme);
   if (!color) return null;
   const variantLabel = catalog?.drop.theme['variant-label-'+slug]?.trim();
   const label = variantLabel || (options.some(option => option.shape && option.shape !== 'star') ? 'Style' : 'Color');
@@ -32,11 +35,12 @@ export function ColorChooser({ slug, name, options, color, select }: {
   return <fieldset className="color-chooser" aria-label={`${name} ${label.toLowerCase()}`}>
     {options.map(option => {
       const count = cart.find(line => line.slug === slug && line.color.slug === option.slug)?.quantity ?? 0;
+      const icon=safeMedia(swatches?.[slug+':'+option.slug]);
       return <button type="button" key={option.slug}
-        style={{ '--swatch': option.swatch_hex } as CSSProperties}
+        style={{ '--swatch': hex(swatchShades?.[slug+':'+option.slug])??option.swatch_hex } as CSSProperties}
         aria-label={[option.name,availability(option),count?count+' in cart':''].filter(Boolean).join(', ')} title={option.name+' · '+availability(option)} aria-pressed={option.slug === color.slug}
         onClick={() => select(option.slug)}>
-        <SwatchShape shape={option.shape}/>{count > 0 && <span className="swatch-count" aria-hidden="true">{count}</span>}
+        {icon?<img className="variant-preview-icon" src={icon} alt=""/>:<SwatchShape shape={option.shape}/>} {count > 0 && <span className="swatch-count" aria-hidden="true">{count}</span>}
       </button>;
     })}
     <span className="color-caption">{label}: {color.name} · {availability(color)}</span>

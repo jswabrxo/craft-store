@@ -1,6 +1,9 @@
 'use client';
 import {BRAND,readStudio,shapes,safeMedia} from '@/lib/drop-studio';
-import {DropMedia,DropResidents} from './drop-decor';
+import {Brownout,DropCommunity} from './drop-community';
+import {FeaturedCarousel} from './featured-carousel';
+import {featuredSettings} from '@/lib/featured';
+import {DropMedia,DropResidents,Bato} from './drop-decor';
 import {closedDropArt} from '@/lib/closed-drop-art';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { LinkedCopy } from './linked-copy';
@@ -30,6 +33,9 @@ export default function Rack() {
   const drop=catalog?.drop;
   const studio=readStudio(drop?.theme);
   const copy=studio.copy??{};
+  const featured=featuredSettings(drop?.theme);
+  const carousel=<FeaturedCarousel key={drop?.slug} settings={featured} layout={drop?.theme.layout}
+   productHref={slug=>productPath(slug,drop)} collectionHref={slug=>'/?drop='+encodeURIComponent(slug)}/>;
   const available=products.filter(product=>colors?.[product.slug]?.some(color=>color.stock_quantity!==0));
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
@@ -186,6 +192,7 @@ export default function Rack() {
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
     <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
+    {featured.placement!=='before-shelves'&&carousel}
     <header className="hero text-center drop-hero">
       <DropMedia item={studio.media?.cover} label="Drop cover"/>
       <p className="drop-brand">{BRAND}</p>
@@ -208,9 +215,10 @@ export default function Rack() {
       <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> {copy.browse||"Browse "+plainStorefrontText(drop?.title??"collection")}</a>
       <a className="browse about-link" href="#about" onClick={event => followSection(event, 'about')}><span aria-hidden="true">↓</span> About</a>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
-      <DropResidents key={drop?.slug} studio={studio} layout={drop?.theme.layout}/>
+      <DropResidents key={drop?.slug} studio={studio}/>
       {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
     </header>
+    {featured.placement==='before-shelves'&&carousel}
     <div className="rack" id="collection" tabIndex={-1}>
       <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
       <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
@@ -257,7 +265,10 @@ export default function Rack() {
       </section>
       </dialog>
     </div>
-    <section className="about-panel" id="about" tabIndex={-1} aria-labelledby="about-title">
+    <section className="about-panel" id="about" tabIndex={-1} aria-label="About the shop">
+      {studio.brownout?.enabled&&<Brownout key={drop?.slug} config={studio.brownout}/>}
+      {drop&&<DropCommunity key={drop.slug} slug={drop.slug} studio={studio}/>}
+      <Bato key={drop?.slug} studio={studio} layout={drop?.theme.layout}/>
       {retro ? <>
         <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
       </> : <>
