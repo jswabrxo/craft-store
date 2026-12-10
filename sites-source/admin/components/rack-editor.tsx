@@ -1,14 +1,15 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import { api, projectUrl, publishableKey } from '@/lib/supabase';
+import {shapes} from '@/lib/drop-studio';
 import { colorImageUrl, type ProductColor } from '@/lib/colors';
 
 type Item = { slug:string; name:string; product_type:string; price_centavos:number; shelf_code:string; status:string };
 type Color = ProductColor & { product_slug:string; is_visible:boolean };
 
-export function RackEditor({drop, shelves, products, colors, selected, select, token, reload, productEditor}: {
+export function RackEditor({drop, shelves, products, colors, selected, select, token, reload, productEditor, shelfIcons, setShelfIcon}: {
   drop:string; shelves:{shelf_code:string;title:string;display_order:number;rack_rank:number|null}[]; products:Item[]; colors:Color[];
-  selected:string; select:(slug:string)=>void; token:string; reload:()=>Promise<unknown>; productEditor:ReactNode;
+  selected:string; select:(slug:string)=>void; token:string; reload:()=>Promise<unknown>; productEditor:ReactNode; shelfIcons?:Record<string,string>; setShelfIcon:(code:string,icon:string)=>void;
 }) {
   const [draft, setDraft] = useState<{shelf:string; source?:Item}>();
   const [busy,setBusy]=useState(false);
@@ -53,6 +54,11 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
             setMessage('Shelf saved.');
           });
         }}><label>Name<input name="title" required maxLength={100} defaultValue={shelf.title}/></label><button disabled={busy}>Save shelf</button></form>
+        <label>Shelf icon<select value={shelfIcons?.[shelf.shelf_code]??''}
+          onChange={event=>setShelfIcon(shelf.shelf_code,event.target.value)}>
+          <option value="">None</option>{Object.entries(shapes).map(([value,icon])=><option key={value} value={value}>{icon} {value}</option>)}
+        </select></label>
+        <small>Use Save changes in the toolbar to publish the icon.</small>
         {products.some(p=>p.shelf_code===shelf.shelf_code)?<p>Only empty shelves can be deleted.</p>:deleteShelf===shelf.shelf_code?<div>
           <button className="admin-action danger" disabled={busy} onClick={()=>void run(async()=>{
             await api('/rest/v1/shelves?drop_slug=eq.'+encodeURIComponent(drop)+'&shelf_code=eq.'+encodeURIComponent(shelf.shelf_code),{method:'DELETE'},token);

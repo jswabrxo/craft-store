@@ -5,10 +5,34 @@ export const dropNames: Record<string,string> = {
 export const slots = ['cover','sign','mascot','background','shelf','loading','error','seasonal','sticker'] as const;
 export type Slot = typeof slots[number];
 export type Placement = { image?:string; hidden?:boolean; x?:number; y?:number; mobileX?:number; mobileY?:number; size?:number; rotation?:number; opacity?:number; layer?:number; link?:string; message?:string };
+export type ImageFrame = {fit?:'contain'|'cover';focusX?:number;focusY?:number};
+export function imageFrame(frame?:ImageFrame) {
+  return {
+    objectFit:frame?.fit==='cover'?'cover' as const:'contain' as const,
+    objectPosition:`${frame?.focusX??50}% ${frame?.focusY??50}%`,
+  };
+}
+export const brownoutPresets = {
+  candle: {label:'Kandila', shade:'#191621'},
+  aero: {label:'Frutiger Aero · after dark', shade:'#102334'},
+  professional: {label:'Professional · after hours', shade:'#181d25'},
+  profile: {label:'GM POH · offline', shade:'#24172d'},
+  'sari-sari': {label:'BAWAL MANGUTANG · lights out', shade:'#251a11'},
+  fiesta: {label:'Fiesta sa Kanto · gabi na', shade:'#2d1721'},
+  arcade: {label:'PA-EXTEND PO · night shift', shade:'#111521'},
+  'lost-found': {label:'Lost & Found · closing time', shade:'#222418'},
+} as const;
+export function brownoutPreset(layout?:string) {
+  if(layout==='8bit')return 'arcade';
+  return layout && Object.hasOwn(brownoutPresets,layout) ? layout as keyof typeof brownoutPresets : 'candle';
+}
+export const defaultMemeShelf = {title:'Mga Ewan',caption:'Hindi binebenta. Employee po.'};
 export type Studio = {
+  memeShelf?:ImageFrame & {title?:string;caption?:string;image?:string;alt?:string;hidden?:boolean};
+  mascotFrame?:ImageFrame;
   media?:Partial<Record<Slot,Placement>>;
   library?: string[];
-  expressions?: {image?:string;message?:string}[];
+  expressions?: (ImageFrame & {image?:string;message?:string})[];
   swatches?: Record<string,string>;
   swatchShades?: Record<string,string>;
   brownout?: {enabled?:boolean;preset?:string;background?:string;mascot?:string;decoration?:string;shade?:string};

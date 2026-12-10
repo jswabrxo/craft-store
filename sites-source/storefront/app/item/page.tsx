@@ -21,6 +21,6 @@ function ItemContent(){
   return <main className="product-page mx-auto max-w-xl">
     <BackToRack slug={slug} shelf={item?.shelf ?? '01'} />
     {item ? <ProductDetails key={item.slug} {...item} /> : <p>{catalog && slug ? 'This product is unavailable.' : 'Loading product…'}</p>}
-    {item&&certificate&&<section className="object-certificate"><h2>Certificate of Kalat</h2><p>{certificate}</p></section>}
+    {item&&certificate&&<details className="about-panel object-certificate"><summary>Certificate of Kalat</summary><p>{certificate}</p></details>}
   </main>;
 }

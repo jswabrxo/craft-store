@@ -31,6 +31,7 @@ export function StoreLoading({error,theme,brand,onRetry,preview=false}: {
       '--star-x':x+'px','--star-y':y+'px','--star-delay':index*115+'ms',
     } as CSSProperties}>{arcade?'▪':'★'}</span>)}</div>
     <p>{error||theme?.['loading-message']?.trim()||(arcade?'Loading cartridge…':theme?.layout==='lost-found'?'Checking the lost-property ledger…':'Opening the rack…')}</p>
+    {!error&&theme?.['loading-progress']!=='off'&&<div className="studio-loading-progress" role="progressbar" aria-label="Loading storefront"><span/></div>}
     {error&&onRetry&&<button type="button" onClick={onRetry}>Try again</button>}
   </div>;
 }

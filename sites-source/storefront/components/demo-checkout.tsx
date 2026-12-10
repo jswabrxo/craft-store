@@ -6,7 +6,6 @@ import { OrderTracking } from './order-tracking';
 import { CheckoutSample } from './checkout-sample';
 import { PhilippineAddress } from './philippine-address';
 import { QrPayment } from './qr-payment';
-import { PackagingPreview } from './shopping-help';
 import { useState, useRef, useEffect, type FormEvent, type ReactNode } from 'react';
 import {colorImageUrl} from '@/lib/colors';
 import { peso } from '@/lib/products';
@@ -198,7 +197,6 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
      <option value="delivery">Philippine delivery</option><option value="arrange">Arrange handoff with the shop</option>
    </select></label>
    {delivery==='delivery'&&<PhilippineAddress/>}
-   <PackagingPreview/>
    <div className="checkout-actions checkout-action-row"><button disabled={busy}><CheckoutIcon kind="check"/>{busy?'Saving…':'Submit order request'}</button><small>There’s no charge until you send a payment.</small></div>
    {message&&<p role="status">{message}</p>}
  </form>}

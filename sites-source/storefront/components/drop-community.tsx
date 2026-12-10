@@ -1,7 +1,7 @@
 'use client';
 
-import {useEffect,useState,type CSSProperties} from 'react';
-import {safeMedia,type Studio} from '@/lib/drop-studio';
+import {useEffect,useState} from 'react';
+import {safeMedia,brownoutPreset,type Studio} from '@/lib/drop-studio';
 import {hex} from '@/lib/featured';
 import {rpc} from '@/lib/supabase';
 
@@ -12,23 +12,30 @@ function browserId() {
   const id=crypto.randomUUID();localStorage.setItem('ano-ba-browser',id);return id;
  } catch { return null; }
 }
-export function Brownout({config}:{config:NonNullable<Studio['brownout']>}) {
+export function Brownout({config,layout}:{config:NonNullable<Studio['brownout']>;layout?:string}) {
  const [active,setActive]=useState(false);
+ const preset=config.preset??brownoutPreset(layout);
  useEffect(()=>{try{setActive(localStorage.getItem('brownout')==='on');}catch{}},[]);
- useEffect(()=>{
-  const root=document.documentElement;
-  if(active)root.dataset.brownout=config.preset??'candle';
-  return()=>{delete root.dataset.brownout;};
- },[active,config.preset]);
  const image=safeMedia(config.background);
+ const shade=hex(config.shade);
  const decoration=safeMedia(config.decoration);
- const style={'--brownout-shade':hex(config.shade),'--brownout-art':image?'url('+JSON.stringify(image)+')':undefined} as CSSProperties;
- return <div className="brownout-control" style={style}>
+ useEffect(()=>{
+  if(!active)return;
+  const root=document.documentElement;
+  root.dataset.brownout=preset;
+  if(shade)root.style.setProperty('--brownout-shade',shade);
+  if(image)root.style.setProperty('--brownout-art','url('+JSON.stringify(image)+')');
+  return()=>{
+   delete root.dataset.brownout;
+   root.style.removeProperty('--brownout-shade');
+   root.style.removeProperty('--brownout-art');
+  };
+ },[active,preset,shade,image]);
+ return <div className="brownout-control">
   <button type="button" className="browse" aria-pressed={active} onClick={()=>{
    const next=!active;setActive(next);
    try{localStorage.setItem('brownout',next?'on':'off');}catch{}
   }}>{active?'May kuryente na':'Brownout Mode'}</button>
-  {active&&<div className="brownout-background" aria-hidden="true"/>}
   {active&&decoration&&<img className="brownout-decoration" src={decoration} alt=""/>}
  </div>;
 }
@@ -39,13 +46,11 @@ export function DropCommunity({slug,studio}:{slug:string;studio:Studio}) {
  const [vote,setVote]=useState<{selected?:string;totals?:Record<string,number>}>({});
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- const [adopted,setAdopted]=useState<string[]>([]);
  const poll=studio.poll;
  const pollId=poll?.id;
  useEffect(()=>{
   let live=true;
   const id=browserId();setVoter(id);
-  try {const saved:unknown=JSON.parse(localStorage.getItem('ano-ba-adoptions')??'[]');if(Array.isArray(saved))setAdopted(saved);} catch {}
   if(id)void rpc('record_store_visit',{p_drop:slug,p_browser:id}).then(value=>{if(live&&typeof value==='number')setVisits(value);}).catch(()=>{});
   return()=>{live=false;};
  },[slug]);
@@ -67,15 +72,6 @@ export function DropCommunity({slug,studio}:{slug:string;studio:Studio}) {
     }}>{option.label}{vote.totals&&<> · {vote.totals[option.id]??0}</>}</button>)}</div>
    {error&&<p role="status">{error}</p>}
   </section>}
-  {!!studio.rocks?.length&&<details className="drop-sign"><summary>Bato Adoption Center</summary>
-   <div className="adoption-cards">{studio.rocks.map(rock=><article key={rock.id}>
-    {safeMedia(rock.image)?<img src={safeMedia(rock.image)} alt=""/>:<span className="bato-placeholder" aria-hidden="true">••</span>}
-    <h3>{rock.name}</h3><p>{rock.bio}</p>
-    <button type="button" className="browse" aria-pressed={adopted.includes(rock.id)} onClick={()=>{
-     const next=adopted.includes(rock.id)?adopted.filter(id=>id!==rock.id):[...adopted,rock.id];
-     setAdopted(next);try{localStorage.setItem('ano-ba-adoptions',JSON.stringify(next));}catch{}
-    }}>{adopted.includes(rock.id)?'Adopted':'Adopt'}</button>
-   </article>)}</div>
-  </details>}
+
  </div>;
 }

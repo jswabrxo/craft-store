@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,type CSSProperties} from 'react';
-import {currentStatus,safeMedia,type Placement,type Studio} from '@/lib/drop-studio';
+import {currentStatus,safeMedia,imageFrame,type Placement,type Studio} from '@/lib/drop-studio';
 
 export function mediaStyle(item:Placement):CSSProperties {
  return {
@@ -22,27 +22,31 @@ export function DropMedia({item,label}:{item?:Placement;label:string}) {
  </div>;
 }
 
-const faces=['••','◕◕','•ᴗ•','××'];
+const fallbackLines=['Ano?','May hinahanap ka?','Employee po ako.','Quota na po.'];
 
 export function Bato({studio,layout}:{studio:Studio;layout?:string}) {
  const [clicks,setClicks]=useState(0);
  const mascot=studio.media?.mascot;
  if(mascot?.hidden)return null;
- const expressions=studio.expressions?.filter(entry=>entry.image||entry.message)??[];
+ const expressions=studio.expressions?.filter(entry=>safeMedia(entry.image)||entry.message?.trim())??[];
  const expression=expressions.length?expressions[clicks%expressions.length]:undefined;
- const image=safeMedia(expression?.image||mascot?.image);
+ const expressionImage=safeMedia(expression?.image);
+ const image=expressionImage??safeMedia(mascot?.image);
  const brownoutImage=safeMedia(studio.brownout?.mascot);
- const dialogue=(studio.dialogue??'').split('\n').filter(Boolean);
- const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
- const fallback=hour<7?'Bato is on the night shift.':layout==='8bit'?'Pa-extend?':layout==='profile'?'GM poh, add me?':'Bawal mangutang, sabi ni Bato.';
- const line=clicks?(expression?.message||dialogue[(clicks-1)%dialogue.length]||currentStatus(studio)?.message||fallback):'';
- return <div className="drop-mascot about-bato" style={mascot?{opacity:(mascot.opacity??100)/100,rotate:(mascot.rotation??0)+'deg'}:undefined}>
-  <button type="button" className="browse" onClick={()=>setClicks(value=>value+1)} aria-label="Talk to Bato">
-   {brownoutImage&&<img className="bato-brownout" src={brownoutImage} alt=""/>}
-   <span className={brownoutImage?'bato-day':''}>{image?<img src={image} alt=""/>:<span aria-hidden="true" className="bato-placeholder">{faces[clicks%faces.length]}</span>}</span> Bato
+ const dialogue=(studio.dialogue??'').split('\n').map(line=>line.trim()).filter(Boolean);
+ const themedLine=layout==='8bit'?'Pa-extend?':layout==='profile'?'GM poh, add me?':layout==='sari-sari'?'Bawal mangutang.':fallbackLines[1];
+ const defaultLine=clicks%fallbackLines.length===1?currentStatus(studio)?.message||themedLine:fallbackLines[clicks%fallbackLines.length];
+ const portraitStyle={opacity:(mascot?.opacity??100)/100,rotate:(mascot?.rotation??0)+'deg'};
+ const line=expression?.message?.trim()||dialogue[clicks%dialogue.length]||defaultLine;
+ return <figure className="about-bato">
+  <button type="button" className="bato-art" onClick={()=>setClicks(value=>value+1)} aria-label="Talk to Bato">
+   {brownoutImage&&<img className="bato-brownout" src={brownoutImage} alt="" style={{...imageFrame(studio.mascotFrame),...portraitStyle}}/>}
+   <span className={brownoutImage?'bato-day':'bato-portrait'}>
+    {image?<img src={image} alt="" style={{...imageFrame(expressionImage?expression:studio.mascotFrame),...portraitStyle}}/>:<span className="bato-rock" data-expression={clicks%4} aria-hidden="true"><i/><i/><b/></span>}
+   </span>
   </button>
-  {line&&<p aria-live="polite">{line}</p>}
- </div>;
+  <figcaption aria-live="polite">{line}</figcaption>
+ </figure>;
 }
 
 export function DropResidents({studio}:{studio:Studio}) {

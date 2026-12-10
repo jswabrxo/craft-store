@@ -1,5 +1,5 @@
 'use client';
-import {BRAND,readStudio,shapes,safeMedia} from '@/lib/drop-studio';
+import {BRAND,readStudio,shapes,safeMedia,imageFrame,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
 import {Brownout,DropCommunity} from './drop-community';
 import {FeaturedCarousel} from './featured-carousel';
 import {featuredSettings} from '@/lib/featured';
@@ -22,6 +22,7 @@ import { StockBadge } from './stock-badge';
 import { CartControls, ColorArt, ColorChooser } from './color-controls';
 import { useProductColor, useRackSession } from './rack-session';
 import { DemoCheckout } from './demo-checkout';
+import { PackagingPreview } from './shopping-help';
 import { CartIcon } from './cart-icon';
 
 import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations';
@@ -32,6 +33,7 @@ export default function Rack() {
   const products=catalog?.products??[];
   const drop=catalog?.drop;
   const studio=readStudio(drop?.theme);
+  const memeShelf:NonNullable<Studio['memeShelf']>=studio.memeShelf??defaultMemeShelf;
   const copy=studio.copy??{};
   const featured=featuredSettings(drop?.theme);
   const carousel=<FeaturedCarousel key={drop?.slug} settings={featured} layout={drop?.theme.layout}
@@ -80,19 +82,6 @@ export default function Rack() {
     }
   }
 
-  const [saved,setSaved]=useState<string[]>([]);
-  useEffect(()=>{
-    try {
-      const value=JSON.parse(localStorage.getItem('catalog-wishlist')??'[]');
-      if(Array.isArray(value))setSaved(value.filter(item=>typeof item==='string'));
-    } catch { /* A blocked browser storage does not prevent shopping. */ }
-  },[]);
-  function saveProduct(slug:string) {
-    const next=saved.includes(slug)?saved.filter(value=>value!==slug):[...saved,slug];
-    setSaved(next);
-    try { localStorage.setItem('catalog-wishlist',JSON.stringify(next)); } catch {}
-  }
-  const savedHere=products.filter(item=>saved.includes(item.slug));
   const cartItems = cart.flatMap(line => {
     const item = products.find(product => product.slug === line.slug);
     return item ? [{ ...line, item }] : [];
@@ -225,14 +214,19 @@ export default function Rack() {
       {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)]).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
         <h3 id={`shelf-${number}`} tabIndex={-1}>{shapes[studio.shapes?.[number as string]??'']&&<span className="shelf-shape" aria-hidden="true">{shapes[studio.shapes![number as string]]}</span>}{title as string}</h3>
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
-          {(items as import('@/lib/catalog').Product[]).map(item => <div key={item.slug}><RackCard item={item}/><button type="button" className="browse wishlist-toggle" aria-pressed={saved.includes(item.slug)} onClick={()=>saveProduct(item.slug)}>{saved.includes(item.slug)?'Saved':'Save'}<span className="sr-only"> {item.name}</span></button></div>)}
+          {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item}/>)}
         </div>
         <div className="shelf-edge" aria-hidden="true" />
       </section>)}
-      {savedHere.length>0&&<details className="drop-sign"><summary>Wishlist · {savedHere.length}</summary>
-        <p>{savedHere.length===1?'Isa pa lang. Behave pa.':savedHere.length<4?'May pattern na tayo.':'Bato is taking inventory of your kalat.'}</p>
-        <ul>{savedHere.map(item=><li key={item.slug}><Link href={productPath(item.slug,drop)}>{item.name}</Link></li>)}</ul>
-      </details>}
+      {!memeShelf.hidden&&(safeMedia(memeShelf.image)||memeShelf.caption?.trim())&&
+        <section className="shelf drop-shelf meme-shelf" aria-labelledby="meme-shelf-title">
+          <h3 id="meme-shelf-title">{memeShelf.title?.trim()||'Mga Ewan'}</h3>
+          <figure>
+            {safeMedia(memeShelf.image)?<img src={safeMedia(memeShelf.image)} alt={memeShelf.alt??''} loading="lazy" decoding="async" style={imageFrame(memeShelf)}/>:<span className="meme-rock bato-rock" aria-hidden="true"><i/><i/><b/></span>}
+            {memeShelf.caption?.trim()&&<figcaption>{memeShelf.caption}</figcaption>}
+          </figure>
+          <div className="shelf-edge" aria-hidden="true"/>
+        </section>}
       <dialog ref={cartDialog} open id="cart-drawer" className="cart-shell" aria-labelledby="cart-title"
         onCancel={event=>{event.preventDefault();closeCart();}}
         onClick={event=>{
@@ -258,7 +252,10 @@ export default function Rack() {
                   onClick={event => removeLine(event.currentTarget.closest('li'), () => changeQuantity(item.slug, color, -quantity))}><span className="button-icon" aria-hidden="true">×</span>Remove</button>
               </li>
             ))}</ul>}
-        {cartItems.length > 0 && <p className="cart-total">Subtotal <strong>{peso(subtotal)}</strong></p>}
+        {cartItems.length > 0 && <>
+          <PackagingPreview/>
+          <p className="cart-total">Subtotal <strong>{peso(subtotal)}</strong></p>
+        </>}
          {drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) && <p role="status">Preorders are closed.</p>}
         </DemoCheckout>
         <div className="shelf-edge" aria-hidden="true" />
@@ -266,15 +263,16 @@ export default function Rack() {
       </dialog>
     </div>
     <section className="about-panel" id="about" tabIndex={-1} aria-label="About the shop">
-      {studio.brownout?.enabled&&<Brownout key={drop?.slug} config={studio.brownout}/>}
-      {drop&&<DropCommunity key={drop.slug} slug={drop.slug} studio={studio}/>}
-      <Bato key={drop?.slug} studio={studio} layout={drop?.theme.layout}/>
       {retro ? <>
         <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
       </> : <>
         <h2 id="about-title" className="dynamic-title">About {BRAND}</h2>
         <p><LinkedCopy text={drop?.about_copy}/></p>
       </>}
+      <Bato key={'bato-'+drop?.slug} studio={studio} layout={drop?.theme.layout}/>
+      {studio.brownout?.enabled&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout} layout={drop?.theme.layout}/>}
+      {drop&&<DropCommunity key={'community-'+drop.slug} slug={drop.slug} studio={studio}/>}
+
 
     </section>
     <StoreSupport instagram={drop?.theme["instagram-handle"]}/>
