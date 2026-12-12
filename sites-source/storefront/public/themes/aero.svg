@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#058adb"/><stop offset=".54" stop-color="#73e4fb"/><stop offset=".79" stop-color="#e2fff5"/><stop offset="1" stop-color="#73d7ca"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#c7ffff"/><stop offset=".35" stop-color="#38dbe8"/><stop offset="1" stop-color="#1085be"/></linearGradient>
+  <linearGradient id="hill" x2=".35" y2="1"><stop stop-color="#feff77"/><stop offset=".4" stop-color="#9ee700"/><stop offset="1" stop-color="#209c29"/></linearGradient>
+  <linearGradient id="fin" x2=".35" y2="1"><stop stop-color="#fff58f"/><stop offset=".45" stop-color="#ffa11c"/><stop offset="1" stop-color="#e94d14"/></linearGradient>
+  <radialGradient id="glass" cx=".5" cy=".45" r=".58"><stop stop-color="#d7fffd" stop-opacity=".12"/><stop offset=".64" stop-color="#bdeeff" stop-opacity=".22"/><stop offset=".83" stop-color="#03a4cb" stop-opacity=".55"/><stop offset=".95" stop-color="#ecfffc" stop-opacity=".85"/><stop offset="1" stop-color="#fff"/></radialGradient>
+  <radialGradient id="sun"><stop stop-color="white"/><stop offset=".16" stop-color="#fbffee"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <g id="bubble">
+   <circle r="46" fill="url(#glass)" stroke="#e4fffe" stroke-width="1.5"/>
+   <ellipse cx="-8" cy="-30" rx="22" ry="8" transform="rotate(-13)" fill="white" opacity=".84"/>
+   <path d="M-22 31Q7 46 29 23Q9 50-22 31" fill="#e4fff9"/>
+   <circle cx="32" cy="0" r="5" fill="white" opacity=".6"/>
+  </g>
+  <path id="cloud" fill="white" opacity=".75" d="M0 33Q1 21 23 21Q29 7 42 12C54-11 92 0 94 18Q110 15 117 26Q136 26 139 33Z"/>
+  <g id="fish" fill="url(#fin)" stroke="#df590b" stroke-width=".75">
+   <path d="M15 3Q4-12 21-23L40-8Z"/>
+   <path d="M8 2Q-9-18-24-13Q-11 1-22 19Q-3 17 8 2Z"/>
+   <path d="M0 2Q32-25 51 1Q34 26 0 2Z"/>
+   <path d="M25 4Q15 13 23 19Q33 12 32 5" stroke="none"/>
+   <circle fill="white" cx="41" cy="-1" r="4"/><circle fill="#103754" stroke="none" cx="42" cy="-1" r="2.5"/>
+   <path d="M13-2Q23-11 34-7" fill="none" stroke="white" stroke-width="2.5"/>
+  </g>
+  <path id="shine" d="M0-17 2-2 14 0 2 2 0 17-2 2-14 0-2-2Z" fill="white"/>
+  <g id="leaf"><path fill="url(#hill)" d="M0 0Q-4-39-46-41Q-44-2 0 0"/><path stroke="#eaffbe" d="M0 0-35-33"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h640v160H0z"/>
+ <circle fill="url(#sun)" cx="176" cy="48" r="90"/>
+ <path d="M-46 121Q200-70 450 11M-72 134Q212-113 566 48M40 151Q373-79 709 69" stroke="#fff" stroke-opacity=".52" stroke-width="2" fill="none"/>
+ <use href="#cloud" x="9" y="56"/><use href="#cloud" x="190" y="59"/><use href="#cloud" x="401" y="40"/><use href="#cloud" x="539" y="72"/>
+ <path fill="url(#hill)" d="M0 116Q164 51 352 124Q553 44 640 73V160H0Z"/>
+ <path fill="url(#lake)" d="M0 119Q230 113 640 116V160H0Z"/>
+ <path fill="url(#hill)" d="M0 88Q124 92 253 160H0ZM640 98Q552 105 419 160H640Z"/>
+ <path d="M196 123h244m-184 6h122m-90 15h76m32-9h50M220 136h45" stroke="#f3ffff" stroke-linecap="round" stroke-width="2" opacity=".7"/>
+ <use href="#leaf" x="100" y="154"/><use href="#leaf" transform="translate(98 155) scale(-.7 .9)"/>
+ <use href="#leaf" transform="translate(542 157) scale(-1.3 1.5)"/><use href="#leaf" x="545" y="157"/>
+ <use href="#bubble" transform="translate(329 77) scale(1.4)"/>
+ <use href="#fish" transform="translate(307 83) rotate(-12) scale(1.2)"/>
+ <use href="#bubble" transform="translate(229 103) scale(.52)"/><use href="#bubble" transform="translate(435 36) scale(.53)"/>
+ <use href="#bubble" transform="translate(463 103) scale(.32)"/><use href="#bubble" transform="translate(247 49) scale(.25)"/>
+ <use href="#bubble" transform="translate(70 54) scale(.74)"/><use href="#bubble" transform="translate(563 48) scale(.83)"/>
+ <use href="#bubble" transform="translate(86 126) scale(.22)"/><use href="#bubble" transform="translate(553 125) scale(.21)"/>
+ <use href="#shine" x="367" y="28"/><use href="#shine" x="280" y="116"/><use href="#shine" x="124" y="119"/><use href="#shine" x="506" y="83"/><use href="#shine" x="176" y="48"/>
+</svg>

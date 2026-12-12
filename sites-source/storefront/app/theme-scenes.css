@@ -1,0 +1,363 @@
+/* The illustration is decorative. Keep links, prices and uploaded art in the DOM. */
+main[data-scene] .drop-hero {
+  --gutter: clamp(12px, 3vw, 22px);
+  padding: 1rem var(--gutter);
+  margin-block: 12px;
+  color: var(--theme-ink);
+  overflow-wrap: anywhere;
+}
+html[data-store-theme] main[data-scene] .drop-hero[data-illustrated=true] {
+  padding: 0 var(--gutter) 1rem;
+}
+main[data-scene] .drop-hero[data-illustrated=true]::before,
+main[data-scene] .drop-hero[data-illustrated=true]::after { content: none; }
+.theme-landscape {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--gutter)) 12px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.theme-landscape img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 90px;
+  object-fit: cover;
+}
+main[data-scene] .drop-brand { font-size: .83rem; line-height: 1.3; }
+main[data-scene] .drop-hero .eyebrow { margin: .28rem auto; letter-spacing: .15em; }
+main[data-scene] .drop-hero h1.dynamic-title {
+  margin: .25rem auto .45rem;
+  font-size: clamp(1.95rem, 7vw, 3.6rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  animation: none;
+}
+main[data-scene] .drop-hero .intro {
+  line-height: 1.42;
+  max-width: 46ch;
+  margin: .55rem auto;
+  text-wrap: pretty;
+}
+main[data-scene] .drop-hero .sample { margin-top: .5rem; color: inherit; font-size: .74rem; }
+#drop-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: .7rem;
+  gap: 6px 12px;
+}
+main[data-scene] #drop-links .browse {
+  display: inline-flex;
+  gap: .4rem;
+  margin: 0;
+  padding: .6rem .85rem;
+  min-height: 44px;
+  font-size: .8rem;
+  max-width: 100%;
+}
+main[data-scene] #drop-links :is(.about-link,button.browse) {
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+  border: 0;
+  padding-inline: .25rem;
+  color: inherit;
+}
+main[data-scene] #collection { padding-top: .85rem; }
+main[data-scene] #collection .rack-heading { margin-bottom: .8rem; }
+main[data-scene] #collection .drop-shelf > h3 { margin-bottom: .65rem; }
+main[data-scene] .closed-drop-image[src^="/themes/"] { aspect-ratio: 4 / 1; height: auto; object-fit: contain; }
+
+/* Glass and water highlights */
+main[data-scene=aero] .drop-hero {
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb,var(--theme-accent) 45%,white);
+  background: linear-gradient(165deg,#c4f3ff 6%,var(--theme-surface) 60%,#c5f7e9);
+  box-shadow: inset 0 0 0 4px #fff9,0 5px 12px #187fa329;
+}
+main[data-scene=aero] .theme-landscape { border-bottom: 3px solid #fff; }
+main[data-scene=aero] #collection .rack-heading {
+  background: linear-gradient(#fff, #c8f1ff 45%, #afe5ed 50%, #d9fbe4);
+  box-shadow: inset 0 1px 4px white, 0 2px 4px #329aba44;
+}
+main[data-scene=aero] .theme-landscape::after,
+main[data-scene=profile] .theme-landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(114deg,transparent 40%,#fff6 49%,transparent 58%);
+  transform: translateX(-110%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  main[data-scene] .drop-hero:is(:hover,:focus-within) .theme-landscape::after {
+    animation: scene-glint 1.1s ease-out;
+  }
+}
+@keyframes scene-glint { to { transform:translateX(110%); } }
+
+/* Profile skins and glitter stickers */
+main[data-scene=profile] .theme-landscape { margin-bottom: 0; }
+html[data-store-theme] main[data-scene=profile] .drop-hero .profile-strip {
+  margin: 0 calc(-1 * var(--gutter)) 12px;
+  justify-content: space-evenly;
+  background: linear-gradient(#513673,#39254e);
+  border-bottom: 3px solid #ec8cc7;
+  font-size: .8rem;
+}
+main[data-scene=profile] .profile-strip nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+html[data-store-theme] main[data-scene=profile] .drop-hero h1.dynamic-title {
+  font-size: clamp(1.7rem, 6vw, 2.8rem);
+  color: color-mix(in srgb,var(--theme-ink) 45%,#ad176f);
+  text-shadow: 2px 2px #f9c8ee;
+}
+main[data-scene=profile] #collection .rack-heading,
+main[data-scene=profile] #collection .drop-shelf > h3 {
+  background: linear-gradient(110deg,#fae1f6,#e7ecff 70%);
+  border: 1px dashed #9a67ad;
+  border-radius: 0;
+}
+main[data-scene=profile] #drop-links > a:first-child {
+  border-radius: 3px;
+  background: linear-gradient(#fff,#f3ceec);
+  box-shadow: 2px 2px #75578e;
+}
+
+/* Painted tindahan signs and cut paper price labels */
+main[data-scene=sari-sari] .theme-landscape { border-bottom: 2px solid #763c21; }
+main[data-scene=sari-sari] .drop-hero h1.dynamic-title { letter-spacing: -.035em; font-weight: 900; }
+main[data-scene=sari-sari] #collection .drop-shelf > h3,
+main[data-scene=sari-sari] #drop-links > a:first-child {
+  border: 3px double #8b3d20;
+  border-radius: 3px;
+  background: #ffe8a5;
+  box-shadow: 2px 2px #934527;
+  color: #6c3119;
+}
+main[data-scene=sari-sari] #collection .rack-heading {
+  border-radius: 2px;
+  border: 2px solid #974328;
+  background: repeating-linear-gradient(90deg,#bc4329 0 15px,#fff2c4 15px 30px) top/100% 7px no-repeat,#fff8df;
+  padding-top: .85rem;
+}
+
+/* Fiesta tarpaulin, scalloped edges and pennants */
+main[data-scene=fiesta] .drop-hero {
+  background: radial-gradient(ellipse at center, #fffefa 20%, #fff5d4 74%, #ffdfaa);
+  border: 2px solid #a5344a;
+  border-radius: 14px;
+  box-shadow: 0 4px #168e8b;
+}
+main[data-scene=fiesta] .drop-hero h1.dynamic-title {
+  color: #a12642;
+  font-weight: 900;
+  text-shadow: 1px 1px #fff6c1, 2px 3px #ffbf35;
+  transform: rotate(-1.6deg);
+}
+html:not([data-brownout]) main[data-scene=fiesta] #drop-links > a:first-child {
+  background: #076762;
+  color: #fffbed;
+  border: 2px solid #fff7ce;
+  box-shadow: 0 0 0 2px #146459;
+  text-shadow: none;
+}
+main[data-scene=fiesta] #collection .rack-heading {
+  background: #fff5d3;
+  border: 2px dashed #cc5a53;
+  border-radius: 6px;
+}
+main[data-scene=fiesta] #collection .drop-shelf > h3 {
+  border: 1px solid #b85048;
+  background: #fff8ed;
+  border-radius: 4px;
+}
+main[data-scene=fiesta] #collection .drop-shelf > .shelf-edge {
+  background: repeating-linear-gradient(90deg,#dd4352 0 24px,#ffc436 24px 48px,#139c90 48px 72px,#9964c4 72px 96px);
+  mask: conic-gradient(from 135deg at top, #000 90deg,transparent 0) 0 0/24px 12px repeat-x;
+  border: 0;
+  box-shadow: none;
+  height: 12px;
+}
+
+/* CRT glass and stepped cartridge edges */
+main[data-scene="8bit"] .theme-landscape {
+  border-bottom: 4px solid var(--theme-accent);
+  box-shadow: 0 3px var(--theme-button-tone);
+}
+main[data-scene="8bit"] .theme-landscape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#231d4817 0 1px,transparent 1px 4px);
+}
+html[data-store-theme] main[data-scene="8bit"] .drop-hero h1.dynamic-title {
+  letter-spacing: .02em;
+  font-size: clamp(1.6rem,5vw,2.8rem);
+  text-shadow: 2px 2px var(--theme-surface),3px 3px var(--theme-shadow-tone);
+}
+html[data-store-theme] main[data-scene="8bit"] .drop-hero[data-illustrated=true] { padding-bottom: 1.6rem; }
+main[data-scene="8bit"] .drop-hero[data-illustrated=true] .arcade-landscape i { display: none; }
+main[data-scene="8bit"] #collection .drop-shelf > h3 {
+  border-inline-start: 9px solid var(--theme-accent);
+  box-shadow: 3px 3px var(--theme-shadow-tone);
+}
+
+/* Scrapbook corners and translucent tape */
+main[data-scene=lost-found] .theme-landscape { border-bottom: 2px dashed #94765d; }
+main[data-scene=lost-found] #collection .drop-shelf > h3 {
+  border: 1px solid #aa8e67;
+  border-radius: 0;
+  background: #fff6dc;
+  box-shadow: 2px 2px #99794733;
+}
+main[data-scene=lost-found] #collection .drop-shelf > .grid .image-box {
+  border: 5px solid #fffdfa;
+  outline: 1px solid #917d6144;
+  box-shadow: 0 3px 5px #58342130;
+}
+main[data-scene=lost-found] #collection .rack-heading {
+  position: relative;
+  overflow: visible;
+  background: #fffbec;
+}
+main[data-scene=lost-found] #collection .rack-heading::before {
+  content: "";
+  position: absolute;
+  width: 62px;
+  height: 14px;
+  top: -6px;
+  left: 8%;
+  transform: rotate(-7deg);
+  background: repeating-linear-gradient(65deg,#dc7f70bb 0 5px,#f3d4afbb 5px 10px);
+  pointer-events: none;
+}
+
+/* Office stationery */
+main[data-scene=professional] .theme-landscape { border-bottom: 1px solid #65829a; }
+html[data-store-theme] main[data-scene=professional] .drop-hero h1.dynamic-title {
+  text-shadow: none;
+  letter-spacing: -.035em;
+}
+main[data-scene=professional] #drop-links > a:first-child,
+main[data-scene=professional] #collection .drop-shelf > h3 {
+  border-radius: 3px;
+  background: var(--theme-surface);
+  box-shadow: none;
+  border: 1px solid var(--theme-ink);
+  text-shadow: none;
+}
+main[data-scene=professional] #collection .drop-shelf > h3 {
+  border-inline-start: 10px solid #dc9d4d;
+  border-bottom-width: 2px;
+}
+main[data-scene=professional] #collection .rack-heading {
+  text-align: start;
+  align-items: start;
+  border-inline-start: 7px solid #486d91;
+}
+
+/* Keep custom night palettes legible on the printed motifs. */
+html[data-brownout] main[data-scene] :is(.drop-hero,#collection .rack-heading,#collection .drop-shelf > h3,#drop-links > a:first-child) {
+  color: var(--theme-ink);
+  background: var(--theme-surface);
+  border-color: var(--theme-accent);
+  box-shadow: none;
+}
+html[data-brownout] main[data-scene] .drop-hero h1.dynamic-title { color: var(--theme-ink); text-shadow: none; }
+html[data-brownout] .theme-landscape { filter: brightness(.7); }
+
+/* Give the small-screen controls room even with visible browser scrollbars. */
+@media (max-width: 520px) {
+  main[data-scene] .topbar { padding: 5px 7px; gap: 6px; }
+  main[data-scene] .topbar > a { gap: 4px; padding-inline: 7px; font-size: .76rem; }
+  main[data-scene] .topbar #rack-menu-trigger {
+    padding-inline: 5px;
+    font-size: .75rem;
+    line-height: 1.25;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  main[data-scene] .topbar .shop-chime { min-width: 42px; min-height: 42px; }
+  main[data-scene] .topbar .rack-menu-trigger span { margin-right: 1px; }
+  main[data-scene] .drop-hero { margin-block: 9px; }
+  main[data-scene] #drop-links { gap: 2px 10px; margin-top: .4rem; }
+  main[data-scene] #drop-links .browse { padding-inline: .55rem; }
+  main[data-scene] #drop-links :is(.about-link,button.browse) { padding-inline: 2px; }
+  main[data-scene] #collection .rack-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    text-align: start;
+    padding: .65rem .8rem;
+    overflow-wrap: anywhere;
+  }
+  main[data-scene] #collection .rack-heading h2 { font-size: 1.1rem; }
+  main[data-scene] #collection .rack-heading .mono { font-size: .61rem; }
+  main[data-scene] .drop-hero .drop-status { margin-block: .4rem 0; padding: .45rem; }
+  main[data-scene] .drop-hero .drop-brand { font-size: .74rem; }
+  main[data-scene] .drop-hero .eyebrow { margin-block: .2rem; }
+  main[data-scene] .theme-landscape { margin-bottom: .6rem; }
+  main[data-scene=profile] .theme-landscape { margin-bottom: 0; }
+  main[data-scene=profile] .drop-hero .profile-strip nav { gap: 6px; }
+  main[data-scene=profile] .drop-hero .profile-strip a { padding-inline: 5px; }
+  main[data-scene] .closed-drop-actions .browse { flex: 1 1 auto; }
+}
+@media(max-width:360px) {
+  main[data-scene] .drop-hero #drop-links .browse { font-size: .74rem; padding-inline: .35rem; }
+  main[data-scene] .drop-hero .intro { margin-block: .32rem; }
+  main[data-scene] .drop-hero .sample { margin-top: .25rem; }
+  main[data-scene] .drop-hero #drop-links { column-gap: 6px; }
+  html[data-store-theme] main[data-scene=profile] .drop-hero .profile-strip { gap: 4px; padding: 5px; margin-bottom: 6px; }
+  main[data-scene] .topbar .count { min-width: 20px; }
+}
+
+/* Carry the scene into the rack without tinting product photos. */
+html:not([data-brownout]) main[data-scene=aero] :is(.topbar,.rack,.drop-hero) {
+  --dome-face: color-mix(in srgb, #87dfef 60%,var(--theme-button-tone,var(--theme-sky)));
+  --dome-rim: #3297be;
+}
+html:not([data-brownout]) main[data-scene=professional] :is(.drop-hero,.topbar,#collection,.about-panel) {
+  background: color-mix(in srgb, #eef4f8 72%,var(--theme-surface));
+  border-color: #8999ab;
+  color: #213b54;
+  border-radius: 5px;
+}
+html:not([data-brownout]) main[data-scene=professional] :is(#collection .nameplate,#collection .image-box,.topbar > a,.shop-chime) {
+  background: #fff;
+  border: 1px solid #bac7d4;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #24496b1a;
+}
+html:not([data-brownout]) main[data-scene=professional] #drop-links > a:first-child {
+  background: #294d70;
+  color: white;
+  border-color: #213b54;
+}
+html:not([data-brownout]) main[data-scene=fiesta] #collection .image-box {
+  background: #fff8e7;
+  border: 2px solid #12928d;
+  border-radius: 22px 22px 7px 7px;
+  box-shadow: 0 3px #f7bd51;
+}
+html:not([data-brownout]) main[data-scene=profile] #collection .profile-product-frame {
+  border-color: #bc9ac7;
+  box-shadow: 2px 2px #f6e2ff;
+}
+html:not([data-brownout]) main[data-scene=sari-sari] #collection .nameplate {
+  border: 2px dashed #a95939;
+  background: #fff2c4;
+}

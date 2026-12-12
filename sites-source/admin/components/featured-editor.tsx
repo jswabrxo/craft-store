@@ -33,6 +33,7 @@ export function FeaturedEditor({theme,save,upload,products,collections}:{
  }
  return <fieldset disabled={uploading} className="studio-group">
   <legend>Featured carousel</legend>
+  {!config.cards.length&&<small>No slides yet. The storefront skips this section until you add a card.</small>}
   <div className="studio-button-group"><button type="button" aria-pressed={mobile} onClick={()=>setMobile(true)}>Mobile preview</button><button type="button" aria-pressed={!mobile} onClick={()=>setMobile(false)}>Desktop preview</button></div>
   <div className="featured-admin-preview" style={{maxWidth:mobile?380:820,'--theme-ink':theme.ink,'--theme-accent':theme.accent,'--theme-rack-tone':theme['rack-tone']??theme.surface,'--theme-shadow-tone':theme['shadow-tone']} as React.CSSProperties}>
    <FeaturedCarousel key={selection} settings={{...config,start:card?.id}} layout={theme.layout} preview/>

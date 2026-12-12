@@ -3,8 +3,8 @@
 import { MoreDropSettings } from '@/components/more-drop-settings';
 import { FeaturedEditor } from '@/components/featured-editor';
 import { DropStudioEditor } from '@/components/drop-studio-editor';
-import { BRAND, readStudio, type Studio } from '@/lib/drop-studio';
-import {closedDropArt} from '@/lib/closed-drop-art';
+import { BRAND, readStudio, safeMedia, type Studio } from '@/lib/drop-studio';
+import {bannerArt,closedDropArt} from '@/lib/theme-art';
 import {backgroundOptions,themeBackground} from '@/lib/theme-backgrounds';
 import eightBitPalette from '@/lib/eight-bit-palette.json';
 import { UnavailableItemsForm } from '@/components/unavailable-items-form';
@@ -18,6 +18,7 @@ import {CheckoutSampleAdmin} from '@/components/checkout-sample-admin';
 import {OrderAlerts} from '@/components/order-alerts';
 import {useEffect,useReducer,useState,type FormEvent} from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import './studio.css';
 import { SquarePhoto, squareCrop } from '@/components/square-photo';
 import { PaletteMixer } from '@/components/palette-mixer';
@@ -156,6 +157,9 @@ function StudioSession({signOut}:{signOut:()=>void}){
   setSelected(current=>current&&current.slug===selected?.slug?{...current,theme:{...current.theme,[key]:value}}:current);
  }
  const studio=readStudio(selected?.theme);
+ const cover=studio.media?.cover;
+ const banner=bannerArt(selected?.theme??{},!!safeMedia(cover?.image)&&!cover?.hidden);
+ const closedArt=closedDropArt(selected?.theme['closed-drop-image'],selected?.theme.layout);
  function setStudio(value:Studio){
   const keys=(Object.keys({...studio,...value}) as (keyof Studio)[]).filter(key=>value[key]!==studio[key]);
   setSelected(current=>{
@@ -470,6 +474,14 @@ function StudioSession({signOut}:{signOut:()=>void}){
   <label>Storefront style<select value={selected.theme.layout??'aero'} onChange={e=>setSelected({...selected,theme:{...selected.theme,...(e.target.value==='8bit'?eightBitPalette:e.target.value==='lost-found'?lostFoundPalette:{}),layout:e.target.value}})}>
    <ThemeOptions/>
   </select></label>
+  <label>Illustrated banner
+   <select value={selected.theme['theme-banner']??'auto'} onChange={event=>setThemeField('theme-banner',event.target.value)}>
+    <option value="auto">Show unless a custom cover is visible</option>
+    <option value="on">Show with cover</option>
+    <option value="off">Off</option>
+   </select>
+  </label>
+  {banner&&<Image unoptimized src={banner} width={640} height={160} alt="Storefront banner preview" style={{width:'100%',height:'auto',borderRadius:8}}/>}
   <label>Copy custom appearance from<select value="" onChange={event=>{
    const source=drops.find(drop=>drop.slug===event.target.value);
    if(!source)return;
@@ -479,7 +491,7 @@ function StudioSession({signOut}:{signOut:()=>void}){
     ['media','library','expressions','mascotFrame','memeShelf','brownout','swatches','swatchShades'].includes(key)));
    const keys=Object.keys(source.theme).filter(key=>key==='layout'||key.startsWith('background-')||key.endsWith('-google-font')||['background','surface','accent','ink','sky','button-tone','rack-tone','shadow-tone','hover-tone'].includes(key));
    const palette=Object.fromEntries(keys.map(key=>[key,source.theme[key]]));
-   setSelected({...selected,theme:{...selected.theme,...palette,layout:palette.layout==='last-trip'?'aero':palette.layout??'aero','drop-studio':JSON.stringify({...target,...decor})}});
+   setSelected({...selected,theme:{...selected.theme,...palette,'theme-banner':source.theme['theme-banner']??'auto',layout:palette.layout==='last-trip'?'aero':palette.layout??'aero','drop-studio':JSON.stringify({...target,...decor})}});
   }}><option value="">Choose a drop</option>{drops.filter(drop=>drop.slug!==selected.slug).map(drop=><option key={drop.slug} value={drop.slug}>{drop.title}</option>)}</select></label>
   <small>Copies the selected drop’s style, palette, font presets, and custom artwork into this draft. Products, orders, and schedules stay with their own drops. Choose Save changes to apply.</small>
   {selected.theme.layout==='8bit'&&<div className="arcade-theme-preview" style={{background:themeBackground(selected.theme),color:selected.theme.ink,borderColor:selected.theme.accent}}>
@@ -625,11 +637,11 @@ function StudioSession({signOut}:{signOut:()=>void}){
     });
   }}/></label>
   <div className="checkout-actions">
-    <button type="button" onClick={()=>setThemeField('closed-drop-image','')}>Use sample image</button>
+    <button type="button" onClick={()=>setThemeField('closed-drop-image','')}>Use theme illustration</button>
     <button type="button" onClick={()=>setThemeField('closed-drop-image','off')}>Hide image</button>
   </div>
-  {closedDropArt(selected.theme['closed-drop-image']) &&
-    <img src={closedDropArt(selected.theme['closed-drop-image'])} alt="Closed-drop notice preview" className="studio-art-preview"/>}
+  {closedArt &&
+    <img src={closedArt} alt="Closed-drop notice preview" className="studio-art-preview"/>}
 
  </div></details><div className="studio-save checkout-actions"><label><input type="checkbox" disabled={selected.is_active&&selected.is_published} checked={selected.is_published} onChange={e=>setSelected({...selected,is_published:e.target.checked})}/> Published</label>{selected.is_active&&<small>Make another drop live before unpublishing this one.</small>}</div>
  </form>}

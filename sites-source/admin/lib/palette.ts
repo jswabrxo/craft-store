@@ -33,6 +33,11 @@ const themePresets:Record<string,Preset[]> = {
   {name:'Kanto Teal',colors:['#81cfc8','#f7deaa','#206769']},
   {name:'Paper Lantern',colors:['#ef9f80','#fad9a5','#8c4838']},
  ],
+ 'lost-found':[
+  {name:'Pad Paper',colors:['#e9dcb6','#c4dacb','#843c4b']},
+  {name:'Blue Ballpen',colors:['#9ab5da','#fff5d8','#28467a']},
+  {name:'Sticker Book',colors:['#eda5b6','#b9dcc9','#714469']},
+ ],
  'last-trip':[
   {name:'Midnight Route',colors:['#6a6d9f','#afacd4','#423970']},
   {name:'Amber Signboard',colors:['#938eae','#efca83','#7b4e2b']},

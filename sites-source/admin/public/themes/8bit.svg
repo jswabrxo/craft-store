@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" shape-rendering="crispEdges">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3d328c"/><stop offset=".6" stop-color="#b268d7"/><stop offset="1" stop-color="#ffbcad"/></linearGradient>
+  <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h3v3H0zM4 4h3v3H4z"/></pattern>
+  <pattern id="scan" width="2" height="4" patternUnits="userSpaceOnUse"><path fill="#5e428a" d="M0 0h2v1H0z"/></pattern>
+  <path id="cloud" fill="#ffb5d8" d="M0 0v-8h8v-8h12v-8h28v8h12v8h16v8z"/>
+  <path id="star" fill="#ffeb94" d="M-6-2h4v-5h4v5h5v4H2v5h-4V2h-4Z"/>
+  <g id="tower" fill="#353463">
+   <path d="M0 0v-46h20v-12h8v-24h40v26h13v27h10v-9h21V0Z"/>
+   <path stroke="#ffe59b" stroke-width="6" stroke-dasharray="6 6" d="M34-72h30M34-59h30M4-36h12M55-37h25M35-48h6M93-28h16"/>
+  </g>
+  <g id="speaker" stroke="#221d4e" stroke-width="4">
+   <path fill="#8879cc" d="M0 0h40v68H0z"/><path fill="#eee3f9" d="M0 0h32v68H0z"/>
+   <path fill="#6056a3" d="M10 9h12v12H10zM6 35h20v20H6z"/>
+   <path fill="#8bffe1" d="M12 41h8v8h-8z" stroke="none"/>
+  </g>
+  <g id="pad" stroke="#241f46" stroke-width="4">
+   <path d="M0 0h82v8h8v32h-8v6H68V34H12v12H-4v-6h-6V8H0Z" fill="#ded2fc"/>
+   <path fill="#3c3569" d="M12 7h8v8h8v8h-8v8h-8v-8H4v-8h8z" stroke="none"/>
+   <path fill="#ff669c" d="M58 17h10v10H58zM72 7h10v10H72z" stroke-width="2"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h640v160H0z"/><path fill="url(#dots)" opacity=".16" d="M0 72h640v88H0z"/>
+ <use href="#cloud" x="18" y="48"/><use href="#cloud" x="164" y="74"/><use href="#cloud" x="412" y="54"/><use href="#cloud" x="567" y="78"/>
+ <use href="#star" x="126" y="24"/><use href="#star" x="189" y="39"/><use href="#star" x="231" y="15"/>
+ <use href="#star" x="405" y="26"/><use href="#star" x="520" y="35"/><use href="#star" x="589" y="17"/>
+ <use href="#tower" x="-23" y="136"/><use href="#tower" x="81" y="156"/><use href="#tower" x="180" y="159"/>
+ <use href="#tower" x="384" y="147"/><use href="#tower" x="475" y="136"/><use href="#tower" x="553" y="157"/>
+ <path fill="#8773cf" stroke="#271e4c" stroke-width="4" d="M-3 128h646v35H-3z"/>
+ <path d="M0 135h640" stroke="#e6bef7" stroke-width="4"/>
+ <use href="#speaker" x="205" y="62"/><use href="#speaker" transform="translate(435 62) scale(-1 1)"/>
+ <g stroke="#231e4a" stroke-width="4">
+  <path fill="#a698d6" d="M272 104h96v24h-96z"/>
+  <path fill="#fff2e3" d="M258 10h124v104H258z"/>
+  <path fill="#4d457b" d="M268 20h104v72H268z"/>
+  <path fill="#67e6d3" d="M274 26h92v60H274z"/>
+  <path fill="#eee0ff" d="M259 126h122l15 24H244z"/>
+ </g>
+ <path d="M268 104h24m56 0h8M260 133h122m-126 7h132" stroke="#574b91" stroke-width="5" stroke-dasharray="6 3"/>
+ <path d="M364 104h8" stroke="#35b990" stroke-width="5"/>
+ <path fill="#ed5182" stroke="#4e3059" stroke-width="3" d="M320 44h5v-5h14v5h6v14h-5v5h-6v5h-6v5h-5v4h-6v-4h-5v-5h-6v-5h-6v-5h-5V44h6v-5h14v5Z"/>
+ <path fill="#fff2c7" d="M302 46h10v5h-10z"/><path fill="url(#scan)" opacity=".45" d="M274 26h92v60H274z"/>
+ <use href="#pad" x="90" y="96"/><path d="M132 96v-9h57v43" fill="none" stroke="#241f46" stroke-width="4"/>
+ <path d="M490 108V92h-40v41" fill="none" stroke="#231e4a" stroke-width="4"/>
+ <path d="M474 112h6v-6h21v6h6v28h-33z" fill="#efe2ff" stroke="#231e4a" stroke-width="4"/>
+ <path d="M490 106v15m-16 0h33" stroke="#4e4581" stroke-width="3"/>
+</svg>

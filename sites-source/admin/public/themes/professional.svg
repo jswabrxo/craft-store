@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+ <defs>
+  <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path fill="#f7f6ed" d="M0 0h16v16H0z"/><path d="M0 1h16M1 0v16" fill="none" stroke="#c6d3df" stroke-width=".7"/></pattern>
+  <g id="file" stroke="#223b56" stroke-width="2.5" stroke-linejoin="round">
+   <path fill="currentColor" d="M0 0h40l10 11h75v87H0Z"/><path fill="#fffcf6" d="M7 19h111v62H7Z"/>
+   <path fill="currentColor" d="M0 99 9 28h126l-10 71Z"/><path d="M21 41h51v17H19Z" fill="#f9faf5"/>
+   <path d="M27 49h37" stroke-dasharray="9 4"/>
+  </g>
+  <g id="clip" fill="none" stroke="#47698d" stroke-width="3" stroke-linecap="round"><path d="M0 0v31c0 16 22 16 22 0v-44c0-12-16-12-16 0v42c0 8 10 8 10 0V-3"/></g>
+ </defs>
+ <path fill="url(#grid)" d="M0 0h640v160H0z"/>
+ <g transform="translate(-6 60) rotate(-13)" stroke="#223b56" stroke-width="3">
+  <rect width="81" height="83" rx="3" fill="#507ca5"/><path fill="#d6dee4" d="M17 0h49v29H17Z"/><path d="M50 0h9v22h-9z" fill="#223b56"/>
+  <rect fill="#fcf6ed" x="12" y="39" width="58" height="44" rx="4"/><path d="M20 52h41m-41 9h41m-41 9h29" stroke-width="2"/>
+ </g>
+ <use href="#file" color="#de9455" transform="translate(120 37) rotate(-8)"/>
+ <use href="#file" color="#ffcd76" transform="translate(146 49) rotate(3)"/>
+ <use href="#clip" transform="translate(239 65) rotate(8)"/>
+ <g transform="translate(314 10) rotate(5)" stroke="#223b56" stroke-width="2.5">
+  <path fill="#b6c7d9" d="M7 4h88l20 22v113H7Z"/><path fill="#fffcf6" d="M0 0h88l20 22v113H0Z"/>
+  <path fill="#a7c2d8" d="M88 0v22h20Z"/>
+  <path d="M14 20h43M14 28h31" stroke-width="4"/><path d="M14 47h76M14 56h64M14 65h76M14 74h72M14 83h38" stroke="#7991a8"/>
+  <path d="M16 112c2-24 25-15 6-6s24-11 13 1 18-3 18-3" stroke="#315aa6" fill="none"/>
+  <g stroke="#c25845" fill="none" stroke-width="3"><circle cx="85" cy="106" r="17"/><path d="m75 104 8 9 13-16"/></g>
+ </g>
+ <use href="#clip" transform="translate(454 70) rotate(26)"/>
+ <g transform="translate(531 79)" stroke="#223b56" stroke-width="3">
+  <ellipse rx="64" ry="62" fill="#a3bace"/><ellipse rx="52" ry="50" fill="#dbe4e9"/>
+  <rect x="31" y="-9" width="36" height="18" rx="7" fill="#fffdf1" transform="rotate(35)"/>
+  <circle r="42" fill="#fffdf1"/><circle r="34" fill="#704430"/><path d="M-26 7a27 27 0 0 1 20-32" stroke="#d3a273" fill="none"/>
+ </g>
+</svg>

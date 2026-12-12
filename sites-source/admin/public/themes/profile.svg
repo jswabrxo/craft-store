@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+ <defs>
+  <linearGradient id="night" x2="0" y2="1"><stop stop-color="#161539"/><stop offset="1" stop-color="#552862"/></linearGradient>
+  <linearGradient id="pink" x2="0" y2="1"><stop stop-color="#fff7ff"/><stop offset=".3" stop-color="#ff98df"/><stop offset=".55" stop-color="#f62ca4"/><stop offset="1" stop-color="#b00b82"/></linearGradient>
+  <pattern id="net" width="26" height="26" patternUnits="userSpaceOnUse">
+   <path d="m0 0 26 26M0 26 26 0" stroke="#db92e8" opacity=".2"/><path d="M0 0h3v3H0z" fill="#ffd5fa"/>
+  </pattern>
+  <path id="star" d="M-2-15h4v10h3v3h9v4H5v3H2v10h-4V5h-3V2h-9v-4h9v-3h3Z" fill="currentColor"/>
+  <path id="heart" d="M0-16h6v-6h18v6h6v6h6V8h-6v6h-6v6h-6v6h-6v6H6v6H-6v-6h-6v-6h-6v-6h-6v-6h-6V8h-6v-18h6v-6h6v-6h18v6z"/>
+  <g id="wing" stroke="#34204e" stroke-width="3" stroke-linejoin="round">
+   <path fill="#fff6ff" d="M-31 1Q-85 2-116-43q-5 27 26 48l-19-6q11 25 42 26l-19 7q25 16 55-1Z"/>
+   <path fill="#d2bbf5" d="M-99-17q17 24 47 26Q-86 6-99-17m14 27q17 11 36 9-24 8-36-9m12 21 26-5q-13 8-26 5" stroke="none"/>
+  </g>
+  <g id="mail" stroke="#2d1b52" stroke-width="3" stroke-linejoin="round">
+   <rect width="67" height="45" rx="2" fill="#e5e1ff"/><path fill="#fff" d="M0 0h67L34 26Z"/>
+   <path d="M0 45 24 20m43 25L43 20" fill="none"/><use href="#heart" transform="translate(34 20) scale(.33)" fill="#ff459b"/>
+  </g>
+  <g id="cluster">
+   <use href="#star" color="#fff"/><use href="#star" x="22" y="-14" transform="scale(.55)" color="#ff84ea"/>
+   <use href="#star" x="-34" y="27" transform="scale(.48)" color="#9cfaff"/>
+  </g>
+ </defs>
+ <path fill="url(#night)" d="M0 0h640v160H0z"/><path fill="url(#net)" d="M0 0h640v160H0z"/>
+ <path d="M-10 56Q81 168 203 96T443 80 655 46M-10 83Q60 157 200 108T447 94 660 66" stroke="#ff8ae8" stroke-dasharray="1 7" stroke-linecap="round" fill="none" stroke-width="3"/>
+ <use href="#mail" transform="translate(67 49) rotate(-13)"/><use href="#mail" transform="translate(486 79) rotate(12)"/>
+ <g transform="translate(320 69)">
+  <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+  <g transform="scale(1.63)" stroke-linejoin="miter">
+   <use href="#heart" stroke="#fff7ff" stroke-width="8"/>
+   <use href="#heart" stroke="#3d1b47" stroke-width="4" fill="url(#pink)"/>
+   <path fill="#fff" d="M-24-12h13v4h-9v6h-5z"/>
+  </g>
+ </g>
+ <path fill="white" stroke="#1c1546" stroke-width="3" d="M380 90v44l11-11 9 19 10-5-10-18 17-1Z"/>
+ <g fill="#ff65c7" stroke="#fff" stroke-width="4">
+  <use href="#heart" transform="translate(179 106) scale(.6)"/><use href="#heart" transform="translate(460 42) scale(.55)"/>
+  <use href="#heart" transform="translate(604 96) scale(.7)"/><use href="#heart" transform="translate(28 120) scale(.52)"/>
+ </g>
+ <use href="#cluster" x="40" y="32"/><use href="#cluster" x="158" y="49"/><use href="#cluster" x="242" y="127"/>
+ <use href="#cluster" x="271" y="38"/><use href="#cluster" x="393" y="26"/><use href="#cluster" x="450" y="118"/>
+ <use href="#cluster" x="542" y="46"/><use href="#cluster" x="593" y="134"/><use href="#star" x="360" y="79" color="#ffeb9c"/>
+</svg>

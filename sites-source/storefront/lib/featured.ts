@@ -49,25 +49,13 @@ export type FeaturedSettings = {
   cards: FeaturedCard[];
 };
 
-export const defaultFeatured = (layout?:string): FeaturedSettings => {
-  const defaults:Record<string,[string,string,string]> = {
-    'sari-sari':['Today’s Ulam','May Tinda','Tanong muna kay Bato.'],
-    profile:['Featured sa Profile','GM POH :">','Online si Bato. Offline ang assignment.'],
-    '8bit':['Loading Screen Tips','PA-EXTEND PO','Save bago umuwi.'],
-  };
-  const [name,title,caption]=defaults[layout??'']??['Object of the Day','May Napulot Ako','Hindi ko rin alam bakit.'];
-  return {name,cards:[
-    {id:'feature',title,caption},
-    {id:'meme',title:'Bato Update',top:'AKALA KO REST DAY',bottom:'MAY GAGAWIN PA PALA'},
-  ],rotation:'manual',transition:'fade'};
-};
-
 export function featuredSettings(theme?:Record<string,string>):FeaturedSettings {
   try {
     const value=JSON.parse(theme?.featured??'null');
     if(value&&Array.isArray(value.cards))return {...value,cards:value.cards.filter((card:FeaturedCard)=>typeof card?.id==='string')};
   } catch {}
-  return defaultFeatured(theme?.layout);
+  // Let the themed cover lead until the owner adds slides.
+  return {cards:[],rotation:'manual',transition:'fade'};
 }
 
 export function visibleCards(cards:FeaturedCard[],now:number) {

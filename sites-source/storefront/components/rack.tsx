@@ -4,7 +4,7 @@ import {Brownout,DropCommunity} from './drop-community';
 import {FeaturedCarousel} from './featured-carousel';
 import {featuredSettings} from '@/lib/featured';
 import {DropMedia,DropResidents,Bato} from './drop-decor';
-import {closedDropArt} from '@/lib/closed-drop-art';
+import {bannerArt,closedDropArt,sceneFor} from '@/lib/theme-art';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { LinkedCopy } from './linked-copy';
 import {StoreSupport} from './store-support';
@@ -14,6 +14,7 @@ import { ProfilePost } from './profile-comments';
 import {ShopChime} from './shop-chime';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { peso } from '@/lib/products';
 import {ResumeInfo} from './resume-info';
 import {rpc} from '@/lib/supabase';
@@ -39,6 +40,8 @@ export default function Rack() {
   const carousel=<FeaturedCarousel key={drop?.slug} settings={featured} layout={drop?.theme.layout}
    productHref={slug=>productPath(slug,drop)} collectionHref={slug=>'/?drop='+encodeURIComponent(slug)}/>;
   const available=products.filter(product=>colors?.[product.slug]?.some(color=>color.stock_quantity!==0));
+  const cover=studio.media?.cover;
+  const banner=bannerArt(drop?.theme??{},!!safeMedia(cover?.image)&&!cover?.hidden);
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
   const [compactTitle, setCompactTitle] = useState(false);
@@ -175,37 +178,40 @@ export default function Rack() {
   }
 
   if (!catalog) return <StoreLoading error={catalogError} theme={loadingDrop?.theme} brand={loadingDrop?.title} onRetry={retryCatalog}/>;
-  return <main className="mx-auto max-w-3xl">
+  return <main className="mx-auto max-w-3xl" data-scene={sceneFor(drop?.theme.layout)}>
     {drop && phase==='closed' &&
       <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} artwork={drop.theme['closed-drop-image']} navigate={scrollToSection}/>}
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
     <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
     {featured.placement!=='before-shelves'&&carousel}
-    <header className="hero text-center drop-hero">
+    <header className="hero text-center drop-hero" data-illustrated={!!banner}>
+      {banner&&<div className="theme-landscape" aria-hidden="true"><Image unoptimized src={banner} width={640} height={160} alt="" loading="eager" fetchPriority="high"/></div>}
       <DropMedia item={studio.media?.cover} label="Drop cover"/>
-      <p className="drop-brand"><LinkedCopy text={drop?.brand_name||BRAND}/></p>
-      {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
+      {!retro&&<p className="drop-brand"><LinkedCopy text={drop?.brand_name||BRAND}/></p>}
+      {!banner&&drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
         <span className="scrapbook-star">★</span>
         <span className="scrapbook-note"><b>FOUND!</b><i>2009</i></span>
         <span className="scrapbook-eye">◉</span>
       </div>}
       {drop?.theme.layout==='8bit'&&<div className="arcade-landscape" aria-hidden="true"><i/><i/></div>}
-      {drop?.theme.layout==='8bit'&&<div className="arcade-sprites" aria-hidden="true">
+      {!banner&&drop?.theme.layout==='8bit'&&<div className="arcade-sprites" aria-hidden="true">
         <span>{arcadeSprite(['00100100','00011000','00111100','01111110','11011011','11111111','10100101','00111100'])}</span>
         <span>{arcadeSprite(['00111100','01111110','11011011','11111111','11111111','11111111','11011011','10000001'])}</span>
       </div>}
-      {retro && <div className="profile-strip"><strong>{plainStorefrontText(drop.brand_name)}</strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
-      {sari && <div className="tindahan-awning" aria-hidden="true"><i/><i/><i/></div>}
+      {retro && <div className="profile-strip"><strong><LinkedCopy text={drop.brand_name||BRAND}/></strong><nav aria-label="Profile tabs"><a href="#collection" onClick={event=>followSection(event,"collection")}>Top Objects</a><a href="#about" onClick={event=>followSection(event,"about")}>About</a><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event=>followSection(event,"cart")}>Cart ({count})</a></nav></div>}
+      {sari && !banner && <div className="tindahan-awning" aria-hidden="true"><i/><i/><i/></div>}
       <p className="eyebrow"><LinkedCopy text={drop?.hero_eyebrow??"Loading collection…"}/></p>
-      <h1 className="dynamic-title"><span className="hero-title-wrap"><LinkedCopy text={drop?.title??"ODD OBJECTS"}/><HeroSparkles enabled={!sari && drop?.theme["hero-sparkles"]!=="off"} /></span></h1><ClickDecoration theme={drop?.theme} />{!retro && !sari && <FloatingStarBubble />}
+      <h1 className="dynamic-title"><span className="hero-title-wrap"><LinkedCopy text={drop?.title??"ODD OBJECTS"}/><HeroSparkles enabled={!sari && drop?.theme["hero-sparkles"]!=="off"} /></span></h1><ClickDecoration theme={drop?.theme} />{!banner && !retro && !sari && <FloatingStarBubble />}
       <div className="drop-label"><LinkedCopy text={drop?.preorder_details}/></div>
       <p className="intro"><LinkedCopy text={drop?.hero_copy}/></p>
-      <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> {copy.browse||"Browse "+plainStorefrontText(drop?.title??"collection")}</a>
-      <a className="browse about-link" href="#about" onClick={event => followSection(event, 'about')}><span aria-hidden="true">↓</span> About</a>
+      <div id="drop-links">
+        <a className="browse" href="#collection" onClick={event => followSection(event, 'collection')}><span aria-hidden="true">↓</span> {copy.browse||"Browse "+plainStorefrontText(drop?.title??"collection")}</a>
+        {!retro&&<a className="browse about-link" href="#about" onClick={event => followSection(event, 'about')}><span aria-hidden="true">↓</span> About</a>}
+        {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
+      </div>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
       <DropResidents key={drop?.slug} studio={studio}/>
-      {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
     </header>
     {featured.placement==='before-shelves'&&carousel}
     <div className="rack" id="collection" tabIndex={-1}>
@@ -300,7 +306,7 @@ function ClosedDropNotice({layout,artwork,navigate}:{layout?:string;artwork?:str
   },[]);
   const style=layout==='lost-found'?'scrapbook':layout==='8bit'?'arcade':layout==='profile'?'jejemon':layout==='last-trip'||layout==='aero'?'retro':'clear';
   const headline=style==='scrapbook'?'Back after recess.':style==='jejemon'?'oFfLiNe nA p0 :’) See u sa next drop.':(style==='retro'||style==='arcade')?'Session ended. Next drop loading…':'This drop is closed. You can still browse the archive or check your order.';
-  const image=closedDropArt(artwork);
+  const image=closedDropArt(artwork,layout);
   function go(section:string){
     dialog.current?.close();
     navigate(section);

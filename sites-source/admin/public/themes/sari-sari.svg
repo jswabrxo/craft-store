@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+ <defs>
+  <pattern id="grill" width="25" height="25" patternUnits="userSpaceOnUse"><path d="m0 0 25 25M25 0 0 25" stroke="#f6c376" stroke-opacity=".23" stroke-width="2"/></pattern>
+  <pattern id="awning" width="80" height="55" patternUnits="userSpaceOnUse">
+   <path fill="#ba3922" d="M0 0h40v32a20 20 0 0 1-40 0Z"/><path fill="#ffe6a2" d="M40 0h40v32a20 20 0 0 1-40 0Z"/>
+   <path d="M0 30a20 20 0 0 0 40 0 20 20 0 0 0 40 0" fill="none" stroke="#703521" stroke-width="3"/>
+   <path d="M0 27h80" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+  </pattern>
+  <g id="bottle" stroke="#331d1b" stroke-width="2">
+   <path d="M-7 0H7V20q0 4 6 11l2 5v40q0 4-5 4h-20q-5 0-5-4V36l2-5q6-7 6-11Z" fill="currentColor"/>
+   <path fill="#ffc162" d="M-9-3H9v7H-9z"/><path fill="#fff1bf" d="M-15 39h30v25h-30z"/>
+   <circle cy="51" r="9" fill="#db4333" stroke="none"/><path stroke="#ffe5af" d="M-9 36v-3l6-9V8m-8 58v9"/>
+  </g>
+  <g id="pack" stroke="#652d24" stroke-linejoin="round">
+   <path d="M-22-1H22L20 5V47L23 54H-23L-20 47V5Z" fill="currentColor" stroke-width="2"/>
+   <path d="M-19 17Q0 7 19 13V37Q4 31-19 43Z" stroke="none" fill="#fff2c6"/>
+   <path stroke="#fff4d4" stroke-dasharray="1 3" stroke-width="4" d="M-19 3h39M-19 50h39"/>
+   <path fill="#ffcc35" stroke-width="1.8" d="m0 12 4 8 10 1-7 7 2 9-9-5-8 5 1-9-7-6 10-2Z"/>
+   <path d="M-17 11v27" stroke="#fff" opacity=".48" stroke-width="3"/>
+  </g>
+  <g id="strip"><path stroke="#fbd274" stroke-width="2" d="M0-18V0"/><use href="#pack"/><use href="#pack" y="56"/><path fill="#ffb248" stroke="#713a21" stroke-width="2" d="m-6-9 10 1-1 16H-6Z"/></g>
+  <g id="jar" stroke="#652d24" stroke-width="2.5">
+   <rect x="-33" y="0" width="66" height="70" rx="11" fill="#fcc975"/>
+   <path d="M-27 0h54v-10h-54z" fill="#f5492e"/>
+   <g fill="currentColor"><circle r="10" cx="-16" cy="28"/><circle r="10" cx="7" cy="19"/><circle r="10" cx="18" cy="37"/><circle r="10" cx="-4" cy="45"/></g>
+   <path d="M-24 12v36" stroke="#fff" stroke-width="5" opacity=".65"/>
+  </g>
+ </defs>
+ <path fill="#543528" d="M0 0h640v160H0z"/><path fill="url(#grill)" d="M0 0h640v160H0z"/>
+ <use href="#bottle" x="12" y="66" color="#42987c"/><use href="#bottle" x="44" y="66" color="#b34021"/>
+ <use href="#bottle" x="76" y="66" color="#f1a329"/><use href="#jar" x="133" y="88" color="#f54f35"/>
+ <use href="#jar" x="507" y="88" color="#53b29d"/><use href="#bottle" x="563" y="66" color="#f69e28"/>
+ <use href="#bottle" x="595" y="66" color="#519262"/><use href="#bottle" x="627" y="66" color="#b34021"/>
+ <path fill="#ffbf51" stroke="#612c1b" stroke-width="4" d="M0 142h640v20H0z"/>
+ <path stroke="#b65022" d="M0 151h640" stroke-width="4"/>
+ <use href="#strip" transform="translate(191 31) rotate(6)" color="#e75632"/>
+ <use href="#strip" transform="translate(244 48) rotate(-4)" color="#1fa999"/>
+ <use href="#strip" transform="translate(296 31) rotate(4)" color="#ffb22e"/>
+ <use href="#strip" transform="translate(345 49) rotate(-6)" color="#ea4834"/>
+ <use href="#strip" transform="translate(399 31) rotate(2)" color="#428ecc"/>
+ <use href="#strip" transform="translate(455 47) rotate(-3)" color="#a7bc4b"/>
+ <path fill="url(#awning)" d="M0 0h640v54H0z"/>
+</svg>
