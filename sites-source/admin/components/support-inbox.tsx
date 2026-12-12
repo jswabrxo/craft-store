@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {api} from '@/lib/supabase';
+import {api,writeOne} from '@/lib/supabase';
 type Request={id:number;email:string;category:string;message:string;created_at:string};
 export function SupportInbox({token,onLookup}:{token:string;onLookup:(email:string)=>void}) {
  const [rows,setRows]=useState<Request[]>([]);
@@ -14,7 +14,7 @@ export function SupportInbox({token,onLookup}:{token:string;onLookup:(email:stri
  }
  async function resolve(id:number){
    setBusy(true);
-   try{await api('/rest/v1/store_support?id=eq.'+id,{method:'PATCH',body:JSON.stringify({resolved:true})},token);setRows(list=>list.filter(row=>row.id!==id));}
+   try{await writeOne('store_support','id=eq.'+id+'&resolved=eq.false',token,{resolved:true});setRows(list=>list.filter(row=>row.id!==id));}
    catch{setMessage('Could not resolve the message.');}
    finally{setBusy(false);}
  }

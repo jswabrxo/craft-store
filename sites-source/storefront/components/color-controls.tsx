@@ -7,6 +7,7 @@ import {readStudio,safeMedia} from '@/lib/drop-studio';
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { colorImageUrl, type ProductColor } from '@/lib/colors';
+import { quantityLimit } from '@/lib/cart';
 import { useRackSession } from './rack-session';
 
 function SwatchShape({shape}: {shape?:ProductColor['shape']}) {
@@ -69,7 +70,7 @@ export function ColorArt({ type, color, decorative = false }: {
 export function CartControls({ slug, name, color, showQuantity = true }: {
   slug: string; name: string; color?: ProductColor; showQuantity?: boolean;
 }) {
-  const { cart, changeQuantity, catalog } = useRackSession();
+  const { cart, changeQuantity, catalog, phase } = useRackSession();
   const [notice, setNotice] = useState<{ x: number; y: number; label: string; id: number }>();
 
   useEffect(() => {
@@ -82,11 +83,8 @@ export function CartControls({ slug, name, color, showQuantity = true }: {
   const label = `${name}, ${color.name}`;
   const quantity = cart.find(line => line.slug === slug && line.color.slug === color.slug)?.quantity ?? 0;
 
-  const productLimit=catalog?.products.find(item=>item.slug===slug)?.order_limit;
-  const threshold=Number(catalog?.drop.theme['low-stock-threshold']);
-  const configuredLimit=Number(catalog?.drop.theme['low-stock-limit']);
-  const dropLimit=color.stock_quantity!=null&&color.stock_quantity<threshold&&Number.isInteger(configuredLimit)&&configuredLimit>=1&&configuredLimit<=20?configuredLimit:20;
-  const atLimit = quantity >= Math.min(20, color.stock_quantity ?? 20, color.preorder_limit ?? productLimit ?? dropLimit);
+  const item=catalog?.products.find(product=>product.slug===slug);
+  const atLimit=!catalog||!item||phase!=='open'||quantity>=quantityLimit(catalog.drop,item,color);
 
   function change(delta: number, event: MouseEvent<HTMLButtonElement>) {
     if (!color) return;
@@ -105,7 +103,7 @@ export function CartControls({ slug, name, color, showQuantity = true }: {
       <output aria-label="Quantity">{quantity}</output>
       <button type="button" disabled={atLimit} data-chime="up" aria-label={`Increase ${label} quantity`} onClick={event => change(1, event)}>+</button>
     </div>}
-    <button type="button" className="save-button" disabled={atLimit} onClick={event => change(1, event)}>{color.stock_quantity === 0 ? 'Sold out' : '+ Add to cart'}</button>
+    <button type="button" className="save-button" disabled={atLimit} onClick={event => change(1, event)}>{phase==='upcoming'?'Not open yet':phase!=='open'?'Preorders closed':color.stock_quantity===0?'Sold out':'+ Add to cart'}</button>
     <span className="sr-only" role="status">{notice?.label}</span>
     {notice && createPortal(
       <span key={notice.id} className="cart-notice" aria-hidden="true"

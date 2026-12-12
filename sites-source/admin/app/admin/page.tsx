@@ -16,7 +16,7 @@ import {LinkedCopy} from '@/components/linked-copy';
 import {TrackingFields,trackingFrom} from '@/components/tracking-fields';
 import {CheckoutSampleAdmin} from '@/components/checkout-sample-admin';
 import {OrderAlerts} from '@/components/order-alerts';
-import {useReducer,useState,type FormEvent} from 'react';
+import {useEffect,useReducer,useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import './studio.css';
 import { SquarePhoto, squareCrop } from '@/components/square-photo';
@@ -26,7 +26,14 @@ import { colorImageUrl } from '@/lib/colors';
 import { packagingCaptions } from '@/lib/packaging-captions';
 import { PackagingGallery } from '@/components/packaging-gallery';
 import { RackEditor, uploadRackPhoto } from '@/components/rack-editor';
-import {api} from '@/lib/supabase';
+import {orderEmail,storefrontOrigin} from '@/lib/storefront-url';
+import {api,writeOne} from '@/lib/supabase';
+import {orderFilters,orderPath,orderPredicate,readCount} from '@/lib/order-query';
+import {useOrderQueue} from '@/components/use-order-queue';
+import {dropUpdate,sameDrop,orderVersion,variantVersion} from '@/lib/write-guards';
+import type {ProductColor} from '@/lib/colors';
+type ProductRow={slug:string;drop_slug:string;shelf_code:string;product_type:string;name:string;status:string;price_centavos:number;featured:boolean;order_limit:number|null;description:string;materials:string;sizing:string};
+type VariantRow=ProductColor & {product_slug:string;is_visible:boolean;shape:string;display_order:number};
 import type {Drop} from '@/lib/catalog';
 type Order={stock_deducted?:boolean;stock_deduction_lines?:unknown;transfer_reported_at?:string|null;unavailable_items?:string|null;tracking_code?:string|null;tracking_url?:string|null;shipping_address?:{street:string;barangay:string;city:string;province?:string;region?:string;zip:string};payment_ready?:boolean;payment_review?:boolean;transfer_amount_centavos?:number;transfer_method?:string;transfer_reference?:string;id:string;code:string;customer_name:string;email:string;contact_platform?:string;contact_handle?:string;total_centavos:number;payment_status:string;order_status:string;created_at:string;updated_at:string;items:{slug?:string;name:string;color:string;quantity:number}[]};
 
@@ -52,25 +59,13 @@ const paymentFilters = [
  ['cancelled','Cancelled'],
 ] as const;
 
-function paymentFilterStatus(order: Order) {
- if(['demo_confirmed','transfer_verified'].includes(order.payment_status))return 'confirmed';
- if(order.payment_status!=='demo_unpaid')return order.payment_status;
- return order.transfer_reported_at || order.transfer_reference ? 'reported' : 'unpaid';
+export default function Admin(){
+ const [session,setSession]=useState(0);
+ return <StudioSession key={session} signOut={()=>setSession(value=>value+1)}/>;
 }
 
-const orderFilters = [
- {id:'all',label:'All orders',matches:(_:Order)=>true},
- {id:'stock',label:'Needs stock check',matches:(order:Order)=>
-  ['received','preparing'].includes(order.order_status) && order.payment_status!=='cancelled' &&
-  (Boolean(order.unavailable_items) || (order.payment_status==='demo_unpaid' && !order.payment_ready && !order.transfer_reference && !order.transfer_reported_at))},
- {id:'transfer',label:'Transfer to verify',matches:(order:Order)=>
-  order.order_status!=='cancelled' && order.payment_status==='demo_unpaid' &&
-  Boolean(order.transfer_reference || order.transfer_reported_at)},
- {id:'shipping',label:'Ready to ship',matches:(order:Order)=>order.order_status==='ready' && order.payment_status!=='cancelled'},
-] as const;
-
-export default function Admin(){
- const [token,setToken]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[orders,setOrders]=useState<Order[]>([]),[drops,setDrops]=useState<Drop[]>([]),[products,setProducts]=useState<Record<string,any>[]>([]),[colors,setColors]=useState<Record<string,any>[]>([]),[query,setQuery]=useState('');
+function StudioSession({signOut}:{signOut:()=>void}){
+ const [token,setToken]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[drops,setDrops]=useState<Drop[]>([]),[products,setProducts]=useState<ProductRow[]>([]),[colors,setColors]=useState<VariantRow[]>([]),[query,setQuery]=useState('');
  const [workspace,setWorkspace]=useState('rack');
  const [dropPanel,setDropPanel]=useState('content');
  const [appearance,setAppearance]=useState('palette');
@@ -83,11 +78,20 @@ export default function Admin(){
  const [alertMessage,setAlertMessage]=useState('');
  const [{selected,history:dropHistory},dispatchDrop]=useReducer(dropDraftReducer,{selected:null,history:[]});
  function setSelected(value:DropEdit){dispatchDrop({type:'edit',value});}
- function resetSelected(value:Drop|null){dispatchDrop({type:'reset',value});}
- const savedDrop=drops.find(d=>d.slug===selected?.slug);
+ const [savedDrop,setSavedDrop]=useState<Drop|null>(null);
+ function resetSelected(value:Drop|null){
+  setSavedDrop(value);
+  dispatchDrop({type:'reset',value});
+ }
  const packagingPhotos=[...new Set((selected?.theme['packaging-photos']??'').split('\n').filter(Boolean))].slice(0,4);
  const captions=packagingCaptions(selected?.theme['packaging-captions']);
- const dropDirty=!!selected&&JSON.stringify(selected)!==JSON.stringify(savedDrop);
+ const dropDirty=!!selected&&(!savedDrop||!sameDrop(selected,savedDrop));
+ useEffect(()=>{
+  if(!dropDirty)return;
+  const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=true;};
+  window.addEventListener('beforeunload',warn);
+  return ()=>window.removeEventListener('beforeunload',warn);
+ },[dropDirty]);
  const [orderCount,setOrderCount]=useState<number|null>(null);
  const [sort,setSort]=useState('review');
  const [dropTitle,setDropTitle]=useState('');
@@ -101,22 +105,55 @@ export default function Admin(){
  const variant=productVariants.find(c=>c.slug===variantSlug)??productVariants[0];
  const [restocks,setRestocks]=useState<{product_slug:string;color_slug:string;email:string}[]>([]);
  const [shelves,setShelves]=useState<{drop_slug:string;shelf_code:string;title:string;display_order:number;rack_rank:number|null}[]>([]);
- const searchedOrders=orders.filter(order=>[order.code,order.customer_name,order.email,order.transfer_reference]
-  .some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())) &&
-  (!fulfillmentFilter || order.order_status===fulfillmentFilter) &&
-  (!paymentFilter || paymentFilterStatus(order)===paymentFilter) &&
-  (!orderProducts.length || order.items.some(item=>item.slug && orderProducts.includes(item.slug))));
- const filteredOrders=searchedOrders.filter(orderFilters.find(filter=>filter.id===orderFilter)!.matches);
- async function load(t=token){const [o,d,p,c,r,h]=await Promise.all([api('/rest/v1/store_orders?select=*&order=created_at.desc&limit=100',{headers:{Prefer:'count=exact'}},t,headers=>{const count=headers.get('content-range')?.split('/').pop();setOrderCount(count&&/^\d+$/.test(count)?Number(count):null);}),api('/rest/v1/drops?select=*&order=slug',{},t),api('/rest/v1/products?select=*&order=display_order',{},t),api('/rest/v1/product_colors?select=*&order=display_order',{},t),api('/rest/v1/restock_requests?select=product_slug,color_slug,email&order=requested_at.desc&limit=100',{},t),api('/rest/v1/shelves?select=*',{},t)]);setRestocks(r);setShelves(h);setOrders(o);setDrops(d);setProducts(p);setColors(c);return d as Drop[];}
- async function action(fn:()=>Promise<void>){setBusy(true);setMessage('');try{await fn();}catch(e){setMessage(e instanceof Error?e.message:'Request failed');}finally{setBusy(false);}}
+ const [revision,setRevision]=useState(0);
+ const predicate=orderPredicate({query,fulfillment:fulfillmentFilter,payment:paymentFilter,products:orderProducts});
+ const queue=useOrderQueue<Order>(token,workspace==='orders'&&orderPanel==='queue',predicate,orderFilter,sort,revision);
+ async function load(t=token){
+  const [d,p,c,r,h]=await Promise.all([
+   api('/rest/v1/drops?select=*&order=slug',{},t),
+   api('/rest/v1/products?select=*&order=display_order',{},t),
+   api('/rest/v1/product_colors?select=*&order=display_order',{},t),
+   api('/rest/v1/restock_requests?select=product_slug,color_slug,email&order=requested_at.desc&limit=100',{},t),
+   api('/rest/v1/shelves?select=*',{},t),
+   api(orderPath('','all'),{method:'HEAD',headers:{Prefer:'count=exact'}},t,headers=>setOrderCount(readCount(headers))).catch(()=>setOrderCount(null))
+  ]);
+  setRestocks(r);setShelves(h);setDrops(d);setProducts(p);setColors(c);
+  setRevision(value=>value+1);
+  return d as Drop[];
+ }
+ async function action(fn:()=>Promise<void>){if(busy)return;setBusy(true);setMessage('');try{await fn();}catch(e){setMessage(e instanceof Error?e.message:'Request failed');}finally{setBusy(false);}}
  async function login(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);await action(async()=>{const session=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});if(session.user?.app_metadata?.role!=='store_admin')throw new Error('This account has no store admin role. Ask the project owner to grant access.');const available=await load(session.access_token);resetSelected(available.find(d=>d.is_active)??available[0]??null);setToken(session.access_token);});}
- async function patch(table:string,filter:string,values:object){await api('/rest/v1/'+table+'?'+filter,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(values)},token);const fresh=await load();if(table==='drops')resetSelected(fresh.find(d=>d.slug===selected?.slug)??selected);setMessage('Saved. Storefront refreshes within 30 seconds.');}
+ async function patch(table:string,filter:string,values:object){
+  await writeOne(table,filter,token,values);
+  try{await load();}
+  catch{throw Error('Saved, but refresh failed. Reload the latest values before editing again.');}
+  setMessage(table==='store_orders'?'Order updated.':'Saved. The storefront refreshes automatically.');
+ }
+ async function fetchDrop(slug:string):Promise<Drop|undefined>{
+  const rows=await api('/rest/v1/drops?select=*&slug=eq.'+encodeURIComponent(slug),{},token);
+  return rows[0];
+ }
+ async function saveDrop(draft:Drop){
+  if(!savedDrop)throw Error('Select a drop first.');
+  const latest=await fetchDrop(savedDrop.slug);
+  const {filter,changes}=dropUpdate(savedDrop,draft,latest);
+  if(!Object.keys(changes).length)return;
+  const saved=await writeOne<Drop>('drops',filter,token,changes);
+  setDrops(current=>current.map(row=>row.slug===saved.slug?saved:row));
+  resetSelected(saved);
+  setMessage(saved.is_published?'Saved. The storefront refreshes automatically.':'Draft saved.');
+ }
+ async function uploadArtwork(file:File){
+  setBusy(true);
+  try{return await uploadRackPhoto(file,token);}
+  finally{setBusy(false);}
+ }
  function schedule(name:'preorder_opens_at'|'preorder_closes_at',label:string){
   const value=selected?.[name];const local=value?new Date(Date.parse(value)+8*3600000).toISOString().slice(0,16):'';
   return <label>{label}<input type="datetime-local" value={local} onChange={e=>{if(selected)setSelected({...selected,[name]:e.target.value?e.target.value+':00+08:00':undefined});}}/><small>Philippine time. Leave blank for no limit.</small></label>;
  }
  function setThemeField(key:string,value:string){
-  setSelected(current=>current?{...current,theme:{...current.theme,[key]:value}}:null);
+  setSelected(current=>current&&current.slug===selected?.slug?{...current,theme:{...current.theme,[key]:value}}:current);
  }
  const studio=readStudio(selected?.theme);
  function setStudio(value:Studio){
@@ -143,7 +180,7 @@ export default function Admin(){
    </select>
    <small>Save changes before switching variations or tabs.</small>
  </label>:<p>No variations yet. Add one under Colors &amp; Stock.</p>)}
- {products.filter(p=>p.drop_slug===selected.slug&&p.slug===editing).map(p=><article key={p.slug} className="admin-product">{tab==="Details"&&<form className="store-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(()=>patch('products','slug=eq.'+p.slug,{name:f.get('name'),description:f.get('description'),materials:f.get('materials'),sizing:f.get('sizing'),featured:f.get('featured')==='on',order_limit:f.get('order_limit')?Number(f.get('order_limit')):null,price_centavos:Math.round(Number(f.get('price'))*100)}));}}><h3>{p.name}</h3><label><input name="featured" type="checkbox" defaultChecked={p.featured}/> Featured on shelf</label><label>Name<input name="name" defaultValue={p.name} required/></label><label>Per-order product limit<input name="order_limit" type="number" min="1" max="20" defaultValue={p.order_limit??""} placeholder="Use drop default"/></label><label>Price in pesos<input name="price" type="number" min="1" step="0.01" defaultValue={p.price_centavos/100} required/></label>{['description','materials','sizing'].map(k=><LinkedTextarea key={k} label={k} name={k} initialValue={p[k]??''}/>)}<button disabled={busy}>Save product</button></form>}
+ {products.filter(p=>p.drop_slug===selected.slug&&p.slug===editing).map(p=><article key={p.slug} className="admin-product">{tab==="Details"&&<form className="store-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(()=>patch('products','slug=eq.'+encodeURIComponent(p.slug)+'&status=eq.'+p.status,{name:f.get('name'),description:f.get('description'),materials:f.get('materials'),sizing:f.get('sizing'),featured:f.get('featured')==='on',order_limit:f.get('order_limit')?Number(f.get('order_limit')):null,price_centavos:Math.round(Number(f.get('price'))*100)}));}}><h3>{p.name}</h3><label><input name="featured" type="checkbox" defaultChecked={p.featured}/> Featured on shelf</label><label>Name<input name="name" defaultValue={p.name} required/></label><label>Per-order product limit<input name="order_limit" type="number" min="1" max="20" defaultValue={p.order_limit??""} placeholder="Use drop default"/></label><label>Price in pesos<input name="price" type="number" min="1" step="0.01" defaultValue={p.price_centavos/100} required/></label>{(['description','materials','sizing'] as const).map(k=><LinkedTextarea key={k} label={k} name={k} initialValue={p[k]??''}/>)}<button disabled={busy}>Save product</button></form>}
  {tab==='Details'&&<details className="studio-card"><summary>Certificate of Kalat</summary>
   <label>Certificate text <small>Optional. Use Save changes in the toolbar to publish.</small>
    <textarea value={studio.certificates?.[p.slug]??''} placeholder="Specimen number, personality, or backstory"
@@ -151,8 +188,8 @@ export default function Admin(){
   </label>
  </details>}
  {tab==='Colors & Stock'&&<details className="variant-create"><summary>Add a variation</summary><form className="store-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);const slug=crypto.randomUUID().slice(0,8);void action(async()=>{await api('/rest/v1/product_colors',{method:'POST',body:JSON.stringify({product_slug:p.slug,slug,name:String(f.get('name')).trim(),shape:f.get('shape'),swatch_hex:f.get('hex'),stock_quantity:0,is_visible:false,display_order:Math.max(0,...colors.filter(c=>c.product_slug===p.slug).map(c=>Number(c.display_order)))+1})},token);await load();setVariantSlug(slug);setMessage('Variation added as hidden. Add a photo and enable visibility when ready.');});}}><label>Variation name<input name="name" required pattern=".*\S.*"/></label><label>Swatch<input name="hex" type="color" defaultValue="#a8a0dd"/></label><VariantSymbol/><button disabled={busy}>Create hidden variation</button></form></details>}
- {tab==='Photos'&&productVariants.filter(c=>c.slug===variant?.slug).map(c=><form className="store-form color-editor" key={JSON.stringify([c.slug,c.image_path,c.lifestyle_path,c.mockup_paths])} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{const values:Record<string,string|string[]|null>={};for(const field of ['image_path','lifestyle_path']){const file=f.get(field);if(file instanceof File&&file.size)values[field]=await uploadRackPhoto(await squareCrop(file,JSON.parse(String(f.get(field+"_crop")||"null"))??undefined),token);}if(f.get("lifestyle_remove")==="on"&&!values.lifestyle_path)values.lifestyle_path=null;const mockups:string[]=[];for(let i=0;i<Math.max(3,c.mockup_paths?.length??0);i++){const field='mockup_'+i;const file=f.get(field);if(file instanceof File&&file.size){mockups.push(await uploadRackPhoto(await squareCrop(file,JSON.parse(String(f.get(field+"_crop")||"null"))??undefined),token));}else if(f.get(field+'_remove')!=='on'&&c.mockup_paths?.[i])mockups.push(c.mockup_paths[i]);}values.mockup_paths=mockups;if(Object.keys(values).length)await patch('product_colors','product_slug=eq.'+p.slug+'&slug=eq.'+c.slug,values);});}}><h4>{c.name}</h4><div className="variant-fields"><SquarePhoto name="image_path" label="Product photo" current={c.image_path?colorImageUrl(c.image_path):undefined}/><SquarePhoto name="lifestyle_path" label="Mockup 1 · Lifestyle photo" current={c.lifestyle_path?colorImageUrl(c.lifestyle_path):undefined}/>{c.lifestyle_path&&<label><input type="checkbox" name="lifestyle_remove"/> Remove lifestyle photo</label>}</div><details className="variant-advanced"><summary>More gallery mockups</summary><fieldset className="variant-fields"><small className="variant-help">Mockup 1 appears first when extra mockups are set. The primary product photo stays on the rack.</small>{Array.from({length:Math.max(3,c.mockup_paths?.length??0)},(_,i)=><div key={i}><SquarePhoto name={'mockup_'+i} label={'Mockup '+(i+2)} current={c.mockup_paths?.[i]?colorImageUrl(c.mockup_paths[i]):undefined}/>{c.mockup_paths?.[i]&&<label><input type="checkbox" name={'mockup_'+i+'_remove'}/> Remove mockup {i+2}</label>}</div>)}</fieldset></details><button disabled={busy}>Save photos</button></form>)}
- {tab==='Colors & Stock'&&productVariants.filter(c=>c.slug===variant?.slug).map(c=><form className="store-form color-editor" key={c.slug} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(()=>patch('product_colors','product_slug=eq.'+p.slug+'&slug=eq.'+c.slug,{name:f.get('name'),shape:f.get('shape'),is_visible:f.get('visible')==='on',stock_quantity:f.get('stock')===''?null:Number(f.get('stock')),low_stock_threshold:Number(f.get('threshold')),preorder_limit:f.get('limit')?Number(f.get('limit')):null,lifestyle_path:f.get('lifestyle')||null,swatch_hex:f.get('hex'),image_path:f.get('image')||null,image_alt:f.get('alt')||null}));}}><h4>{c.name}</h4>
+ {tab==='Photos'&&productVariants.filter(c=>c.slug===variant?.slug).map(c=><form className="store-form color-editor" key={JSON.stringify([c.slug,c.image_path,c.lifestyle_path,c.mockup_paths])} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{const values:Record<string,string|string[]|null>={};for(const field of ['image_path','lifestyle_path']){const file=f.get(field);if(file instanceof File&&file.size)values[field]=await uploadRackPhoto(await squareCrop(file,JSON.parse(String(f.get(field+"_crop")||"null"))??undefined),token);}if(f.get("lifestyle_remove")==="on"&&!values.lifestyle_path)values.lifestyle_path=null;const mockups:string[]=[];for(let i=0;i<Math.max(3,c.mockup_paths?.length??0);i++){const field='mockup_'+i;const file=f.get(field);if(file instanceof File&&file.size){mockups.push(await uploadRackPhoto(await squareCrop(file,JSON.parse(String(f.get(field+"_crop")||"null"))??undefined),token));}else if(f.get(field+'_remove')!=='on'&&c.mockup_paths?.[i])mockups.push(c.mockup_paths[i]);}values.mockup_paths=mockups;if(Object.keys(values).length)await patch('product_colors',variantVersion(c),values);});}}><h4>{c.name}</h4><div className="variant-fields"><SquarePhoto name="image_path" label="Product photo" current={c.image_path?colorImageUrl(c.image_path):undefined}/><SquarePhoto name="lifestyle_path" label="Mockup 1 · Lifestyle photo" current={c.lifestyle_path?colorImageUrl(c.lifestyle_path):undefined}/>{c.lifestyle_path&&<label><input type="checkbox" name="lifestyle_remove"/> Remove lifestyle photo</label>}</div><details className="variant-advanced"><summary>More gallery mockups</summary><fieldset className="variant-fields"><small className="variant-help">Mockup 1 appears first when extra mockups are set. The primary product photo stays on the rack.</small>{Array.from({length:Math.max(3,c.mockup_paths?.length??0)},(_,i)=><div key={i}><SquarePhoto name={'mockup_'+i} label={'Mockup '+(i+2)} current={c.mockup_paths?.[i]?colorImageUrl(c.mockup_paths[i]):undefined}/>{c.mockup_paths?.[i]&&<label><input type="checkbox" name={'mockup_'+i+'_remove'}/> Remove mockup {i+2}</label>}</div>)}</fieldset></details><button disabled={busy}>Save photos</button></form>)}
+ {tab==='Colors & Stock'&&productVariants.filter(c=>c.slug===variant?.slug).map(c=><form className="store-form color-editor" key={JSON.stringify(c)} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void action(()=>patch('product_colors',variantVersion(c),{name:f.get('name'),shape:f.get('shape'),is_visible:f.get('visible')==='on',stock_quantity:f.get('stock')===''?null:Number(f.get('stock')),low_stock_threshold:Number(f.get('threshold')),preorder_limit:f.get('limit')?Number(f.get('limit')):null,lifestyle_path:f.get('lifestyle')||null,swatch_hex:f.get('hex'),image_path:f.get('image')||null,image_alt:f.get('alt')||null}));}}><h4>{c.name}</h4>
  <div className="variant-fields">
   <label>Variation name<input name="name" defaultValue={c.name} required/></label>
   <VariantSymbol value={c.shape}/>
@@ -169,22 +206,34 @@ export default function Admin(){
  </div></details>
  <button disabled={busy}>Save variation</button>
  {p.status==='draft'&&<button type="button" className="admin-action danger" disabled={busy} onClick={()=>setRemoveColor(removeColor===c.slug?'':c.slug)}>Remove draft color</button>}
- {p.status==='draft'&&removeColor===c.slug&&<div><p>Remove {c.name} from this draft?</p><button type="button" disabled={busy} onClick={()=>void action(async()=>{await api('/rest/v1/product_colors?product_slug=eq.'+encodeURIComponent(p.slug)+'&slug=eq.'+encodeURIComponent(c.slug),{method:'DELETE'},token);setRemoveColor('');await load();setMessage('Color removed.');})}>Confirm removal</button></div>}
+ {p.status==='draft'&&removeColor===c.slug&&<div><p>Remove {c.name} from this draft?</p><button type="button" disabled={busy} onClick={()=>void action(async()=>{await writeOne('product_colors',variantVersion(c),token);setRemoveColor('');await load();setMessage('Color removed.');})}>Confirm removal</button></div>}
  </form>)}</article>)}</details>;
- return <main className="admin-page"><header><Link className="admin-action admin-link-button" href="https://odd-objects-craft-store.workspace-073240.chatgpt.site/">Open storefront</Link><p className="eyebrow">{BRAND} / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" onClick={()=>{void api('/auth/v1/logout',{method:'POST'},token).catch(()=>{});setToken('');setOrders([]);setOrderCount(null);}}>Sign out</button>}</header>{!token&&<p role="status">{message}</p>}
+ return <main className="admin-page"><header><Link className="admin-action admin-link-button" href={storefrontOrigin}>Open storefront</Link><p className="eyebrow">{BRAND} / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" disabled={busy} onClick={()=>{
+   if(dropDirty&&!window.confirm('Discard unsaved drop settings and sign out?'))return;
+   void api('/auth/v1/logout',{method:'POST'},token).catch(()=>{});
+   signOut();
+  }}>Sign out</button>}</header>{!token&&<p role="status">{message}</p>}
  {!token?<section className="admin-panel"><h2>Admin sign in</h2><form className="store-form" onSubmit={login}><label>Email<input name="email" type="email" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={busy}>Sign in</button></form><p>Only accounts assigned the store_admin role by the project owner can manage this store. Create your first user in Supabase Authentication, then follow the repository’s ADMIN_SETUP.md.</p></section>:<>
  <div className="studio-toolbar">
-  <nav className="studio-nav" aria-label="Admin workspace">{[['rack','Rack & shelves'],['collections','Drops & appearance'],['orders','Orders ('+(orderCount??orders.length)+')'],['restocks','Restocks ('+restocks.length+')']].map(([id,label])=><button key={id} type="button" className="admin-action" aria-pressed={workspace===id} onClick={()=>setWorkspace(id)}>{label}</button>)}</nav>
+  <nav className="studio-nav" aria-label="Admin workspace">{[['rack','Rack & shelves'],['collections','Drops & appearance'],['orders',orderCount===null?'Orders':'Orders ('+orderCount+')'],['restocks','Restocks ('+restocks.length+')']].map(([id,label])=><button key={id} type="button" className="admin-action" aria-pressed={workspace===id} onClick={()=>setWorkspace(id)}>{label}</button>)}</nav>
   {['rack','collections','orders'].includes(workspace)&&<div className="drop-toolbar-row"><label>{workspace==='orders'?'Products from drop':'Editing drop'} <select value={selected?.slug??''} disabled={busy} onChange={e=>{
     if(dropDirty&&!window.confirm('Discard unsaved drop settings?'))return;
     resetSelected(drops.find(d=>d.slug===e.target.value)??null);setEditing('');setRemoveColor('');setOrderProducts([]);setActiveOrder(null);
-  }}>{drops.map(d=><option key={d.slug} value={d.slug}>{d.title}{d.is_active?' · Live':''}</option>)}</select></label>{selected&&workspace!=='orders'&&<div className="studio-button-group"><button className="admin-action" form="drop-settings-form" disabled={busy||!dropDirty}>Save changes</button><button className="admin-action" type="button" disabled={busy||!dropHistory.length} onClick={()=>dispatchDrop({type:'undo'})}>Undo last change</button><button className="admin-action" type="button" disabled={busy||!dropDirty||!savedDrop} onClick={()=>{if(savedDrop&&window.confirm('Discard unsaved drop changes?'))resetSelected(savedDrop);}}>Reject changes</button><button className="admin-action" type="button" disabled={busy||dropDirty||!savedDrop?.is_published||savedDrop.is_active} onClick={()=>void action(async()=>{await api('/rest/v1/rpc/activate_drop',{method:'POST',body:JSON.stringify({p_slug:selected.slug})},token);const d=await load();resetSelected(d.find(x=>x.slug===selected.slug)??null);setMessage('Active collection changed.');})}>Make live drop</button></div>}</div>}
+  }}>{drops.map(d=><option key={d.slug} value={d.slug}>{d.title}{d.is_active?' · Live':''}</option>)}</select></label>{selected&&workspace!=='orders'&&<div className="studio-button-group"><button className="admin-action" form="drop-settings-form" disabled={busy||!dropDirty}>Save changes</button><button className="admin-action" type="button" disabled={busy||!dropHistory.length} onClick={()=>dispatchDrop({type:'undo'})}>Undo last change</button><button className="admin-action" type="button" disabled={busy||!savedDrop} onClick={()=>{
+    if(!savedDrop||(dropDirty&&!window.confirm('Discard unsaved drop changes and reload?')))return;
+    void action(async()=>{
+      const rows=await load();
+      const latest=rows.find(row=>row.slug===savedDrop.slug);
+      resetSelected(latest??rows.find(row=>row.is_active)??rows[0]??null);
+      setMessage(latest?'Saved settings reloaded.':'The previous drop no longer exists.');
+    });
+  }}>Reload saved drop</button><button className="admin-action" type="button" disabled={busy||dropDirty||!savedDrop?.is_published||savedDrop.is_active} onClick={()=>void action(async()=>{await api('/rest/v1/rpc/activate_drop',{method:'POST',body:JSON.stringify({p_slug:selected.slug})},token);const d=await load();resetSelected(d.find(x=>x.slug===selected.slug)??null);setMessage('Active collection changed.');})}>Make live drop</button></div>}</div>}
 
-  <p className="studio-feedback" role="status">{busy?'Working…':message|| (dropDirty?'Unsaved drop settings':'')}</p>
+  <p className="studio-feedback" role="status">{busy?'Working…':[message,dropDirty?'Unsaved drop settings':''].filter(Boolean).join(' · ')}</p>
   {alertMessage&&<p className="studio-feedback" role="status">{alertMessage}</p>}
  </div>
 
- <section id="rack" hidden={workspace!=='rack'}>{selected&&<details className="admin-panel rack-constraints"><summary>Constraints</summary>
+ <section id="rack" inert={busy} hidden={workspace!=='rack'}>{selected&&<details className="admin-panel rack-constraints"><summary>Constraints</summary>
  <fieldset className="studio-group"><legend>Low-stock limits</legend>
  <label>Apply when stock is below<input form="drop-settings-form" type="number" min="1" max="999" value={selected.theme['low-stock-threshold']??''} onChange={event=>setThemeField('low-stock-threshold',event.target.value)} placeholder="5"/></label>
  <label>Maximum units per variant per order<input form="drop-settings-form" type="number" min="1" max="20" value={selected.theme['low-stock-limit']??''} onChange={event=>setThemeField('low-stock-limit',event.target.value)} placeholder="2"/></label>
@@ -195,13 +244,13 @@ export default function Admin(){
 
  <section id="orders" className="admin-panel" hidden={workspace!=='orders'}><h2>Orders</h2><p>Match each reported transfer against your receiving account before marking it verified.</p><nav className="studio-subnav" aria-label="Orders sections">{[['queue','Order queue'],['support','Support inbox'],['settings','Alerts & samples']].map(([id,label])=><button key={id} type="button" aria-pressed={orderPanel===id} onClick={()=>setOrderPanel(id)}>{label}</button>)}</nav>
  <div hidden={orderPanel!=='settings'}><OrderAlerts token={token} onAlert={setAlertMessage}/><CheckoutSampleAdmin token={token}/></div>
- <div hidden={orderPanel!=='support'}><SupportInbox token={token} onLookup={value=>{setQuery(value);setOrderFilter('all');setFulfillmentFilter('');setPaymentFilter('');setOrderProducts([]);setOrderPanel('queue');}}/></div>
+ <div hidden={orderPanel!=='support'}><SupportInbox token={token} onLookup={value=>{setQuery(value);setOrderFilter('all');setFulfillmentFilter('');setPaymentFilter('');setOrderProducts([]);setActiveOrder(null);queue.goTo(0);setOrderPanel('queue');}}/></div>
  <div hidden={orderPanel!=='queue'}>
  <nav className="studio-subnav" aria-label="Quick order filters">
   {orderFilters.map(filter=><button key={filter.id} type="button" aria-pressed={orderFilter===filter.id}
-   onClick={()=>{setOrderFilter(filter.id);setActiveOrder(null);}}>{filter.label} ({searchedOrders.filter(filter.matches).length})</button>)}
+   onClick={()=>{setOrderFilter(filter.id);setActiveOrder(null);}}>{filter.label}{queue.counts[filter.id]!=null?' ('+queue.counts[filter.id]+')':''}</button>)}
  </nav>
- {orderCount!==null&&orderCount>orders.length&&<small>Filters cover the latest {orders.length} orders.</small>}
+
  <details className="studio-card" open><summary>Search, filter and sort orders</summary>
  <details className="studio-card"><summary>Include products{orderProducts.length>0?' ('+orderProducts.length+')':''}</summary>
   <fieldset className="unavailable-checklist"><legend>Products in {selected?.title??'the selected drop'}</legend>
@@ -228,7 +277,7 @@ export default function Admin(){
     {paymentFilters.map(([value,label])=><option key={value} value={value}>{label}</option>)}
    </select>
   </label>
- </div><div className="checkout-actions"><input aria-label="Find order" placeholder="Search code, name or email" value={query} onChange={e=>setQuery(e.target.value)}/><button disabled={busy} onClick={()=>void action(async()=>{await load();})}>Refresh</button><label>Sort by <select value={sort} onChange={e=>setSort(e.target.value)}><option value="review">Needs review first</option><option value="newest">Newest order</option><option value="oldest">Oldest order</option><option value="high">Price: high first</option><option value="low">Price: low first</option><option value="status">Order status</option><option value="updated">Latest status update</option></select></label></div>
+ </div><div className="checkout-actions"><input aria-label="Find order" placeholder="Code, name, email or transfer reference" maxLength={254} value={query} onChange={e=>{setQuery(e.target.value);setActiveOrder(null);}}/><button disabled={busy} onClick={()=>void action(async()=>{await load();})}>Refresh</button><label>Sort by <select value={sort} onChange={e=>{setSort(e.target.value);setActiveOrder(null);}}><option value="review">Needs review first</option><option value="newest">Newest order</option><option value="oldest">Oldest order</option><option value="high">Price: high first</option><option value="low">Price: low first</option><option value="status">Order status</option><option value="updated">Latest status update</option></select></label></div>
  </details>
  {colors.some(variant=>variant.stock_quantity===0)&&<details className="studio-card" open><summary>Sold-out inventory</summary>
   <p>Flag zero-stock items on Received and Preparing orders that have not deducted stock.</p>
@@ -245,8 +294,14 @@ export default function Admin(){
   if(!window.confirm('Permanently delete all cancelled orders and their history? Their resume links will stop working.'))return;
   void action(async()=>{const removed=await api('/rest/v1/rpc/delete_all_cancelled_store_orders',{method:'POST',body:'{}'},token);await load();setMessage(removed+' cancelled orders deleted.');});
  }}>Delete all cancelled orders</button></details>
- {!orders.length?<p>No orders yet.</p>:!filteredOrders.length&&<p>No orders match the current filters.</p>}
- {filteredOrders.sort((a,b)=>sort==='review'?Number(Boolean(b.payment_review))-Number(Boolean(a.payment_review))||b.updated_at.localeCompare(a.updated_at):sort==='high'?b.total_centavos-a.total_centavos:sort==='low'?a.total_centavos-b.total_centavos:sort==='oldest'?a.created_at.localeCompare(b.created_at):sort==='status'?a.order_status.localeCompare(b.order_status):sort==='updated'?b.updated_at.localeCompare(a.updated_at):b.created_at.localeCompare(a.created_at)).map(o=><article className="admin-order compact-order"  key={o.id}><button type="button" className="compact-order-header" aria-controls={'order-'+o.id} aria-expanded={activeOrder===o.id} onClick={()=>setActiveOrder(activeOrder===o.id?null:o.id)}><span className="order-row-toggle">Details</span><strong title={o.customer_name}>{o.customer_name}</strong><span>₱{o.total_centavos/100} · {o.order_status.charAt(0).toUpperCase()+o.order_status.slice(1)}{o.unavailable_items?" · Items unavailable":""}{o.payment_review?" · Needs review":o.transfer_reference&&o.payment_status==="demo_unpaid"?" · Verify transfer":""}</span><time>{new Date(o.created_at).toLocaleDateString()}</time><code className="order-preview-code">{o.code}</code></button><div id={'order-'+o.id} className="order-disclosure" data-open={activeOrder===o.id} inert={activeOrder!==o.id}><div><div className="studio-button-group">
+ {queue.loading?<p role="status">Loading orders…</p>:queue.error?<p role="alert">{queue.error} Use Refresh to retry.</p>:
+   !queue.rows.length?<p>{orderCount===0?'No orders yet.':'No orders match the current filters.'}</p>:null}
+ {queue.rows.length>0&&<nav className="studio-button-group order-pagination" aria-label="Order pages">
+   <button className="admin-action" type="button" disabled={busy||!queue.page} onClick={()=>{queue.goTo(queue.page-1);setActiveOrder(null);}}>Previous</button>
+   <span role="status">{queue.start+1}–{queue.start+queue.rows.length}{queue.total!==null?' of '+queue.total:''}</span>
+   <button className="admin-action" type="button" disabled={busy||!queue.hasNext} onClick={()=>{queue.goTo(queue.page+1);setActiveOrder(null);}}>Next</button>
+ </nav>}
+ {queue.rows.map(o=><article className="admin-order compact-order"  key={o.id}><button type="button" className="compact-order-header" aria-controls={'order-'+o.id} aria-expanded={activeOrder===o.id} onClick={()=>setActiveOrder(activeOrder===o.id?null:o.id)}><span className="order-row-toggle">Details</span><strong title={o.customer_name}>{o.customer_name}</strong><span>₱{o.total_centavos/100} · {o.order_status.charAt(0).toUpperCase()+o.order_status.slice(1)}{o.unavailable_items?" · Items unavailable":""}{o.payment_review?" · Needs review":o.transfer_reference&&o.payment_status==="demo_unpaid"?" · Verify transfer":""}</span><time>{new Date(o.created_at).toLocaleDateString()}</time><code className="order-preview-code">{o.code}</code></button><div id={'order-'+o.id} className="order-disclosure" data-open={activeOrder===o.id} inert={activeOrder!==o.id}><div><div className="studio-button-group">
  <button type="button" className="admin-action" disabled={busy} onClick={()=>void action(async()=>{await navigator.clipboard.writeText(o.code);setMessage('Order code copied.');})}>Copy order code</button>
  <button type="button" className="admin-action" disabled={busy} onClick={()=>void action(async()=>{
    await navigator.clipboard.writeText([
@@ -259,8 +314,12 @@ export default function Admin(){
    ].join('\n'));
    setMessage('Order summary copied.');
  })}>Copy order summary</button>
- </div><p>{o.email}</p>{o.shipping_address&&<address>{[o.shipping_address.street,o.shipping_address.barangay,o.shipping_address.city,o.shipping_address.province||o.shipping_address.region,o.shipping_address.zip].filter(Boolean).join(", ")}</address>}{o.contact_handle&&<p>{o.contact_platform==='facebook'?'Facebook':'Instagram'} · {o.contact_handle}</p>}<div className="admin-order-actions"><a className="admin-action admin-link-button" href={'mailto:'+encodeURIComponent(o.email)+'?subject='+encodeURIComponent('Your ODD OBJECTS order')+'&body='+encodeURIComponent('Your private order code is '+o.code+'. Open your order with this private link: https://odd-objects-craft-store.workspace-073240.chatgpt.site/#resume='+o.code+'\n\nKeep the link private.')}>Draft order email</a>
- {o.payment_status==='demo_unpaid'&&o.order_status!=='cancelled'&&<button className="admin-action order-qr-action" type="button" disabled={busy} onClick={()=>void action(()=>patch('store_orders','id=eq.'+o.id+'&payment_status=eq.demo_unpaid',{payment_ready:!o.payment_ready,unavailable_items:null}))}>{o.payment_ready?'Pause payment QR':'Approve & show payment QR'}</button>}</div>
+ </div><p>{o.email}</p>{o.shipping_address&&<address>{[o.shipping_address.street,o.shipping_address.barangay,o.shipping_address.city,o.shipping_address.province||o.shipping_address.region,o.shipping_address.zip].filter(Boolean).join(", ")}</address>}{o.contact_handle&&<p>{o.contact_platform==='facebook'?'Facebook':'Instagram'} · {o.contact_handle}</p>}<div className="admin-order-actions"><a className="admin-action admin-link-button" href={orderEmail(o.email,o.code,BRAND)}>Draft order email</a>
+ {o.payment_status==='demo_unpaid'&&o.order_status!=='cancelled'&&
+  (o.unavailable_items&&!o.payment_ready?<small>Clear the out-of-stock notice before approving payment.</small>:
+   <button className="admin-action order-qr-action" type="button" disabled={busy} onClick={()=>void action(()=>
+    patch('store_orders',orderVersion(o)+'&payment_status=eq.demo_unpaid',{payment_ready:!o.payment_ready})
+   )}>{o.payment_ready?'Pause payment QR':'Approve & show payment QR'}</button>)}</div>
  {['transfer_verified','demo_confirmed'].includes(o.payment_status)&&o.order_status!=='cancelled'&&o.items.some(item=>colors.some(variant=>variant.product_slug===item.slug&&variant.name===item.color&&variant.stock_quantity===0))&&
   <button className="admin-action" type="button" disabled={busy} onClick={()=>{
    if(!window.confirm('Mark matching sold-out variants on later unpaid orders? Their QR will be paused.'))return;
@@ -298,15 +357,16 @@ export default function Admin(){
  }}>Undo Ready · restore stock</button>}
  {o.order_status==='ready'&&o.stock_deducted&&o.stock_deduction_lines==null&&<p>This Ready order has no recorded stock deduction. Review inventory before correcting it.</p>}
  {o.transfer_reference&&<p>Expected ₱{o.total_centavos/100} · Reported {o.transfer_amount_centavos?'₱'+o.transfer_amount_centavos/100:'amount not recorded'} {o.payment_review?'· Needs review':''}
- {o.payment_status==='demo_unpaid'&&<button className="admin-action" type="button" disabled={busy} onClick={()=>void action(()=>patch('store_orders','id=eq.'+o.id+'&payment_status=eq.demo_unpaid',{payment_review:!o.payment_review}))}>{o.payment_review?'Clear review flag':'Flag for review'}</button>}</p>}
+ {o.payment_status==='demo_unpaid'&&<button className="admin-action" type="button" disabled={busy} onClick={()=>void action(()=>patch('store_orders',orderVersion(o)+'&payment_status=eq.demo_unpaid',{payment_review:!o.payment_review}))}>{o.payment_review?'Clear review flag':'Flag for review'}</button>}</p>}
 {o.transfer_reference&&<p>Reported via {o.transfer_method==='gcash'?'GCash':'MariBank'} · {o.transfer_reference}</p>}{o.items.map((i,n)=><p key={n}>{i.quantity} × {i.name} / {i.color}</p>)}<form className="store-form" key={o.id+':'+o.updated_at} onSubmit={e=>{
  e.preventDefault();const f=new FormData(e.currentTarget);
  const status=f.get('status');
+ const payment=String(f.get('payment'));
+ if(payment!==o.payment_status&&['transfer_verified','demo_confirmed'].includes(payment)&&
+    !window.confirm('Have you verified receipt of ₱'+(o.total_centavos/100).toFixed(2)+' in the receiving account?'))return;
  if(o.order_status==='ready'&&status==='preparing'&&!window.confirm('Move this order to Preparing and restore its deducted inventory?'))return;
  void action(async()=>{
-  const filter='id=eq.'+o.id+'&updated_at=eq.'+encodeURIComponent(o.updated_at);
-  const rows=await api('/rest/v1/store_orders?'+filter,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({payment_status:f.get('payment'),order_status:status,...trackingFrom(f)})},token);
-  if(!rows.length)throw Error('This order changed. Refresh the queue.');
+  await writeOne('store_orders',orderVersion(o),token,{payment_status:payment,order_status:status,...trackingFrom(f)});
   await load();if(o.order_status==='ready'&&status==='preparing'){setOrderFilter('all');setFulfillmentFilter('');}
   setMessage('Order updated.');
  });
@@ -320,10 +380,11 @@ export default function Admin(){
    });
  }}>Delete cancelled order</button>}</div></div></article>)}
  </div></section>
- <section id="collections" className="admin-panel" hidden={workspace!=='collections'}><h2>Drops & appearance</h2>
+ <section id="collections" inert={busy} className="admin-panel" hidden={workspace!=='collections'}><h2>Drops & appearance</h2>
  <nav className="studio-subnav" aria-label="Drop settings sections">{[['content','Storefront text'],['appearance','Appearance'],['closed','Closed-drop notice'],['sales','Sales & visibility']].map(([id,label])=><button key={id} type="button" aria-pressed={dropPanel===id} onClick={()=>setDropPanel(id)}>{label}</button>)}</nav>
  <details className="studio-card create-drop-card" hidden={dropPanel!=='sales'}><summary>Create drop</summary><form className="store-form" onSubmit={e=>{
  e.preventDefault();
+ if(dropDirty&&!window.confirm('Discard unsaved drop settings and create a new drop?'))return;
  const slug=dropTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,50).replace(/^-|-$/g,'');
  void action(async()=>{if(!slug)throw Error('Use at least one letter A–Z or number in the title.');await api('/rest/v1/rpc/create_store_drop_with_theme',{method:'POST',body:JSON.stringify({p_slug:slug,p_title:dropTitle,p_layout:newLayout})},token);const result=await load();resetSelected(result.find(d=>d.slug===slug)??null);setEditing('');setDropTitle('');setNewLayout('aero');setMessage('Draft drop created with its first shelf.');});
  }}><label>Drop title<input required maxLength={100} value={dropTitle} onChange={e=>setDropTitle(e.target.value)}/></label><label>Overall theme<select value={newLayout} onChange={e=>setNewLayout(e.target.value)}><ThemeOptions/></select></label><small>A lowercase drop code is generated from the title. Use a distinct title for each drop.</small><button disabled={busy}>Create draft drop</button></form></details>
@@ -334,8 +395,9 @@ export default function Admin(){
      if(!window.confirm('Permanently delete '+savedDrop.title+' and its catalog?'))return;
      void action(async()=>{
        await api('/rest/v1/rpc/delete_store_draft_drop',{method:'POST',body:JSON.stringify({p_slug:savedDrop.slug})},token);
-       resetSelected(null);
-       await load();
+       const remaining=await load();
+       resetSelected(remaining.find(drop=>drop.is_active)??remaining[0]??null);
+       setEditing('');setOrderProducts([]);
        setMessage('Draft drop deleted.');
      });
    }}>Delete draft drop</button>
@@ -350,7 +412,7 @@ export default function Admin(){
     if(!drop||!(image instanceof File)||!image.size)return;
     void action(async()=>{
       const path=await uploadRackPhoto(image,token);
-      await patch('drops','slug=eq.'+encodeURIComponent(drop.slug),{theme:{...drop.theme,['qr-'+method]:path}});
+      await saveDrop({...drop,theme:{...drop.theme,['qr-'+method]:path}});
     });
   }}>
    <label>{method==='gcash'?'GCash':'MariBank'} receiving QR<input name="qr" type="file" accept="image/png,image/jpeg,image/webp" required/></label>
@@ -358,11 +420,15 @@ export default function Admin(){
    <button disabled={busy||dropDirty}>Save QR</button>
    {savedDrop?.theme['qr-'+method]&&<button type="button" disabled={busy||dropDirty} onClick={()=>{
      const theme={...savedDrop.theme};delete theme['qr-'+method];
-     void action(()=>patch('drops','slug=eq.'+encodeURIComponent(savedDrop.slug),{theme}));
+     void action(()=>saveDrop({...savedDrop,theme}));
    }}>Disable method</button>}
   </form>)}
  </details>}
- {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return patch('drops','slug=eq.'+encodeURIComponent(selected.slug),{...selected,brand_name:BRAND,preorder_opens_at:selected.preorder_opens_at||null,preorder_closes_at:selected.preorder_closes_at||null});});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
+ {selected&&<form id="drop-settings-form" className="store-form studio-drop-form" onInvalidCapture={event=>{
+   const field=event.target as HTMLInputElement;
+   const label=field.labels?.[0]?.firstChild?.textContent?.trim()||'Drop settings';
+   setMessage(label+' — '+field.validationMessage);
+ }} onSubmit={e=>{e.preventDefault();void action(()=>{for(const {role} of fontSuggestions){const value=selected.theme[role+'-google-font'];if(value&&!parseGoogleFont(value))throw Error('Use a Google Fonts CSS2 URL for one family in '+role+'.');}return saveDrop(selected);});}}><h3>{selected.title} <small>{savedDrop?.is_active?'Live':savedDrop?.is_published?'Published':'Draft'}</small></h3>
  <details className="studio-card" hidden={dropPanel!=='sales'}><summary>Contact & archive</summary><div className="studio-group"><label>Shop Instagram handle<input maxLength={31} pattern="@?[A-Za-z0-9_.]{1,30}" placeholder="@yourshop" value={selected.theme['instagram-handle']??''} onChange={e=>setSelected({...selected,theme:{...selected.theme,'instagram-handle':e.target.value}})}/></label>
   <label>Order review hours or expected response time<input value={selected.theme['order-review-hours']??''} maxLength={160} placeholder="Example: Transfers are reviewed after 6 PM Philippine time." onChange={e=>setThemeField('order-review-hours',e.target.value)}/></label>
   <label><input type="checkbox" checked={selected.theme['rack-menu-archive']!=='off'} onChange={e=>setThemeField('rack-menu-archive',e.target.checked?'on':'off')}/> Show Taym Machine in this drop’s Rack menu</label>
@@ -373,7 +439,7 @@ export default function Admin(){
  <OrderArtworkEditor key={selected.slug} theme={selected.theme} onChange={setThemeField} busy={busy} onUpload={(key,file)=>void action(async()=>{
    const path=await uploadRackPhoto(file,token);
    setThemeField(key,colorImageUrl(path));
-   setMessage('Artwork uploaded. Save collection to publish it.');
+   setMessage('Artwork uploaded. Save changes to publish it.');
  })} hidden={dropPanel!=='sales'}/>
  <nav className="studio-subnav appearance-nav" hidden={dropPanel!=='appearance'} aria-label="Appearance sections">
   {[['palette','Palette & fonts'],['art','Artwork & effects'],['featured','Featured carousel'],['bato','Bato & community'],['variants','Variant previews'],['loading','Loading screen']].map(([id,label])=>
@@ -382,23 +448,23 @@ export default function Admin(){
  <details className="studio-card" open hidden={dropPanel!=='appearance'||appearance!=='featured'}><summary>Featured carousel</summary>
   <FeaturedEditor key={selected.slug} theme={selected.theme}
    products={products.filter(item=>item.drop_slug===selected.slug).map(item=>({slug:item.slug,name:item.name}))}
-   collections={drops} save={value=>setThemeField('featured',value)} upload={file=>uploadRackPhoto(file,token)}/>
+   collections={drops} save={value=>setThemeField('featured',value)} upload={uploadArtwork}/>
  </details>
  <div hidden={dropPanel!=='appearance'||appearance!=='bato'}>
-  <MoreDropSettings key={'bato-'+selected.slug} area="bato" studio={studio} save={setStudio} upload={file=>uploadRackPhoto(file,token)}/>
+  <MoreDropSettings key={'bato-'+selected.slug} area="bato" studio={studio} save={setStudio} upload={uploadArtwork}/>
  </div>
  <div hidden={dropPanel!=='appearance'||appearance!=='variants'}>
-  <MoreDropSettings key={'variants-'+selected.slug} area="variants" studio={studio} save={setStudio} upload={file=>uploadRackPhoto(file,token)}
+  <MoreDropSettings key={'variants-'+selected.slug} area="variants" studio={studio} save={setStudio} upload={uploadArtwork}
    swatches={colors.flatMap(color=>{const product=products.find(item=>item.slug===color.product_slug&&item.drop_slug===selected.slug);return product?[{id:product.slug+':'+color.slug,label:product.name+' · '+color.name}]:[];})}/>
  </div>
  {(['art','content'] as const).map(area=><details key={area} className="studio-card" hidden={area==='art'?dropPanel!=='appearance'||appearance!=='art':dropPanel!=='content'}>
   <summary>{area==='art'?'Artwork placement':'Signs, labels & shop status'}</summary>
   <DropStudioEditor key={selected.slug} area={area} theme={selected.theme} studio={studio}
    library={[...new Set([...drops,selected].flatMap(drop=>{const config=readStudio(drop.theme);return [...(config.library??[]),...Object.values(config.media??{}).flatMap(item=>item?.image?[item.image]:[])];}))]}
-   save={setStudio} upload={file=>uploadRackPhoto(file,token)}/>
+   save={setStudio} upload={uploadArtwork}/>
  </details>)}
  <div hidden={dropPanel!=='appearance'||appearance!=='art'}>
-  <MoreDropSettings key={'meme-'+selected.slug} area="meme" studio={studio} save={setStudio} upload={file=>uploadRackPhoto(file,token)}/>
+  <MoreDropSettings key={'meme-'+selected.slug} area="meme" studio={studio} save={setStudio} upload={uploadArtwork}/>
  </div>
  <details className="studio-card" open hidden={dropPanel!=='appearance'||appearance!=='palette'}><summary>Theme</summary><div className="studio-group">
   <label>Storefront style<select value={selected.theme.layout??'aero'} onChange={e=>setSelected({...selected,theme:{...selected.theme,...(e.target.value==='8bit'?eightBitPalette:e.target.value==='lost-found'?lostFoundPalette:{}),layout:e.target.value}})}>
@@ -521,7 +587,7 @@ export default function Admin(){
   </div>;
  })}
  </div></section>
- <MoreDropSettings key={'palette-'+selected.slug} area="palette" layout={selected.theme.layout} studio={studio} save={setStudio} upload={file=>uploadRackPhoto(file,token)}/>
+ <MoreDropSettings key={'palette-'+selected.slug} area="palette" layout={selected.theme.layout} studio={studio} save={setStudio} upload={uploadArtwork}/>
  </div></details><details hidden={dropPanel!=='appearance'||appearance!=='art'}><summary>Background & effects</summary><div className="studio-group"> <fieldset id="decorations" className="font-settings"><legend>Decorations</legend>
   {(['background-pattern','loading-pattern'] as const).map(key=><label key={key}>
     {key==='background-pattern'?'Storefront background':'Loading screen background'}
@@ -555,7 +621,7 @@ export default function Admin(){
     if(file)void action(async()=>{
       const path=colorImageUrl(await uploadRackPhoto(file,token));
       setSelected(current=>current?.slug===slug?{...current,theme:{...current.theme,'closed-drop-image':path}}:current);
-      setMessage('Image uploaded. Save collection to publish it.');
+      setMessage('Image uploaded. Save changes to publish it.');
     });
   }}/></label>
   <div className="checkout-actions">
@@ -565,7 +631,7 @@ export default function Admin(){
   {closedDropArt(selected.theme['closed-drop-image']) &&
     <img src={closedDropArt(selected.theme['closed-drop-image'])} alt="Closed-drop notice preview" className="studio-art-preview"/>}
 
- </div></details><div className="studio-save checkout-actions"><label><input type="checkbox" checked={selected.is_published} onChange={e=>setSelected({...selected,is_published:e.target.checked})}/> Published</label></div>
+ </div></details><div className="studio-save checkout-actions"><label><input type="checkbox" disabled={selected.is_active&&selected.is_published} checked={selected.is_published} onChange={e=>setSelected({...selected,is_published:e.target.checked})}/> Published</label>{selected.is_active&&<small>Make another drop live before unpublishing this one.</small>}</div>
  </form>}
  </section>
  <section id="restocks" className="admin-panel" hidden={workspace!=='restocks'}><h2>Restock requests</h2>

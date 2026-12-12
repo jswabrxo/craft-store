@@ -22,7 +22,7 @@ where email = 'YOUR_ADMIN_EMAIL';
 - Edit product names, prices, descriptions, materials, sizing, color names and image paths.
 - Publish/unpublish collections. The storefront fetches active published content every 30 seconds and on window focus.
 - Review orders, update sample payment/fulfillment statuses, and save. Customers paste their private order code to retrieve status. Database audit events record changes.
-- Current list shows the newest 100 orders. Larger stores need pagination and server search before launch.
+- Order search, filters and sorting apply across all orders. Each page shows up to 25 results. Refresh after another administrator makes a change.
 
 ## Images
 

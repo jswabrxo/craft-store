@@ -15,7 +15,7 @@ export function UnavailableItemsForm({items, notice, editable, busy, onSave}: {
   const lines=items.flatMap((_,index)=>selected.has(index)?[index]:[]);
   const amount=Number(stockAmount);
   const validAmount=stockAmount.trim()!=="" && Number.isInteger(amount) && amount>=0 && amount<=1000000;
-  const changed = items.some((_, index) => selected.has(index) !== saved.has(index));
+  const changed = (!!notice&&!notice.startsWith("lines:")) || items.some((_, index) => selected.has(index) !== saved.has(index));
 
   return <form className="store-form" onSubmit={event=>{
     event.preventDefault();

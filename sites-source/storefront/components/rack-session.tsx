@@ -5,13 +5,18 @@ import {themeBackground} from '@/lib/theme-backgrounds';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseGoogleFont, googleFontUrl, fontSuggestions } from '@/lib/theme-fonts';
-import { loadCatalog, type Drop, type Shelf, type Product } from '@/lib/catalog';
+import { loadCatalog, type Drop } from '@/lib/catalog';
 import { loadColors, placeholderColors, type ProductColor } from '@/lib/colors';
 
+import {changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
+
 type RackPosition = { slug: string; scrollY: number; url: string; focusId?: string };
-type CartLine = { slug: string; color: ProductColor; quantity: number };
 type RackSession = {
-  catalog: {drop:Drop;products:Product[];shelves:Shelf[]} | null;
+  catalog: Catalog|null;
+  phase: ReturnType<typeof salePhase>;
+  cartChanges: string[];
+  acceptChanges: ()=>void;
+  verifyCart: ()=>Promise<void>;
   catalogError:string;
   loadingDrop?:Drop;
   retryCatalog:()=>void;
@@ -27,52 +32,60 @@ type RackSession = {
 const RackSessionContext = createContext<RackSession | null>(null);
 
 export function RackSessionProvider({ children }: { children: ReactNode }) {
-  const [catalog, setCatalog] = useState<{drop:Drop;products:Product[];shelves:Shelf[]} | null>(null);
+  const [state,setState]=useState<{snapshot:Snapshot|null;cart:CartLine[];changes:string[]}>({
+    snapshot:null,cart:[],changes:[],
+  });
+  const {snapshot,cart,changes}=state;
+  const catalog=snapshot?.catalog??null;
+  const colors=snapshot?.colors??null;
+  const [now,setNow]=useState(0);
+  const phase=catalog?salePhase(catalog.drop,now):'closed';
   const [catalogError,setCatalogError]=useState('');
   const [loadingDrop,setLoadingDrop]=useState<Drop>();
-  const retryRef=useRef<()=>void>(()=>{});
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [colors, setColors] = useState<Record<string, ProductColor[]> | null>(null);
+  const retryRef=useRef<()=>Promise<Snapshot|null>>(async()=>null);
+  const cartRevision=useRef(0);
   const [selectedColors, setSelectedColors] = useState<Record<string, string>>({});
   const position = useRef<RackPosition | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    let pending=false;
-    const refresh=async()=>{
-      if(pending || controller.signal.aborted) return;
-      pending=true;
+    let pending:Promise<Snapshot|null>|undefined;
+    const fetchSnapshot=async():Promise<Snapshot|null>=>{
       const requested=new URLSearchParams(window.location.search).get('drop');
-      setCatalogError('');
-      try {
-        for (let attempt=0; attempt<3; attempt++) {
-          const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]);
-          try {
-            const [data,palette]=await Promise.all([
-              loadCatalog(requested,signal,drop=>{if(!signal.aborted)setLoadingDrop(drop);}),
-              loadColors(signal),
-            ]);
-            if(controller.signal.aborted)return;
-            if (!data) {
-              setCatalogError(requested?'This drop is unavailable.':'There is no active collection right now. Try again shortly.');
-              return;
-            }
-            setCatalog(data);
-            setColors(palette);
-            return;
-          } catch {
-            if(controller.signal.aborted)return;
-            if(attempt===2) throw new Error('Collection unavailable');
-            await new Promise(resolve=>setTimeout(resolve,600 * (attempt+1)));
+      for(let attempt=0;attempt<3;attempt++){
+        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]);
+        try{
+          const [data,palette]=await Promise.all([
+            loadCatalog(requested,signal,drop=>{if(!signal.aborted)setLoadingDrop(drop);}),
+            loadColors(signal),
+          ]);
+          if(controller.signal.aborted)return null;
+          if(!data){
+            // A successful empty result means the drop is no longer public.
+            setState({snapshot:null,cart:[],changes:[]});
+            setLoadingDrop(undefined);
+            setCatalogError(requested?'This drop is unavailable.':'There is no active collection right now. Try again shortly.');
+            return null;
           }
+          const next={catalog:data,colors:palette};
+          setState(current=>{
+            const updated=reconcileCart(current.cart,current.snapshot?.catalog??null,next);
+            return {snapshot:next,cart:updated.cart,changes:[...current.changes,...updated.changes]};
+          });
+          setNow(Date.now());
+          setCatalogError('');
+          return next;
+        }catch{
+          if(controller.signal.aborted)return null;
+          if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
         }
-      } catch {
-        setCatalogError('We couldn’t connect to the collection. Try again in a moment.');
-      } finally {
-        pending=false;
+        if(controller.signal.aborted)return null;
       }
+      setCatalogError('We couldn’t refresh the collection. Check your connection and try again.');
+      return null;
     };
-    retryRef.current=()=>void refresh();
+    const refresh=()=>pending??=fetchSnapshot().finally(()=>{pending=undefined;});
+    retryRef.current=refresh;
     void refresh();
     const timer=window.setInterval(refresh,30000);
     window.addEventListener('focus',refresh);
@@ -134,7 +147,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
       void face.load().then(loaded=>{if(active){document.fonts.add(loaded);root.style.setProperty('--'+key+'-family','Store'+key);}}).catch(()=>{});
       }
     }
-    document.title=BRAND+' · '+plainStorefrontText(drop.title);
+    document.title=plainStorefrontText(drop.brand_name||BRAND)+' · '+plainStorefrontText(drop.title);
     return ()=>{
       delete root.dataset.storeTheme;
       root.style.removeProperty('--store-canvas');
@@ -145,23 +158,36 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
     };
   },[appearance]);
 
+  // A scheduled opening or closing should take effect even between polls.
+  const opens=catalog?.drop.preorder_opens_at;
+  const closes=catalog?.drop.preorder_closes_at;
   useEffect(()=>{
-    if(!catalog)return;
-    setCart(current=>{
-      const next=current.filter(line=>catalog.products.some(product=>product.slug===line.slug));
-      return next.length===current.length?current:next;
-    });
-  },[catalog]);
+    const boundary=Math.min(...[opens,closes].map(value=>Date.parse(value??'')).filter(value=>value>now));
+    if(!Number.isFinite(boundary))return;
+    const timer=setTimeout(()=>setNow(Date.now()),Math.min(2147483647,Math.max(0,boundary-Date.now())));
+    return ()=>clearTimeout(timer);
+  },[now,opens,closes]);
 
-  function changeQuantity(slug: string, color: ProductColor, delta: number) {
-    setCart(current => {
-      const matches = (line: CartLine) => line.slug === slug && line.color.slug === color.slug;
-      const existing = current.find(matches);
-      const quantity = Math.min(99, (existing?.quantity ?? 0) + delta);
-      if (quantity <= 0) return current.filter(line => !matches(line));
-      const line = { slug, color, quantity };
-      return existing ? current.map(item => matches(item) ? line : item) : [...current, line];
+  function changeQuantity(slug:string,color:ProductColor,delta:number){
+    cartRevision.current++;
+    const timestamp=Date.now();
+    setState(current=>{
+      const data=current.snapshot;
+      if(!data||(delta>0&&salePhase(data.catalog.drop,timestamp)!=='open'))return current;
+      const updated=changeLine(current.cart,data,slug,color.slug,delta);
+      return updated===current.cart?current:{...current,cart:updated};
     });
+  }
+
+  async function verifyCart(){
+    if(!cart.length||changes.length)throw Error('Review your updated cart before ordering.');
+    if(cart.length>30)throw Error('Please keep each order to 30 different items or fewer.');
+    const revision=cartRevision.current;
+    const fresh=await retryRef.current();
+    if(!fresh)throw Error('Could not confirm availability. Check your connection and try again.');
+    if(salePhase(fresh.catalog.drop,Date.now())!=='open')throw Error('Preorders are closed.');
+    if(revision!==cartRevision.current||reconcileCart(cart,catalog,fresh).changes.length)
+      throw Error('Your cart changed. Review it before submitting again.');
   }
 
   const count = cart.reduce((total, line) => total + line.quantity, 0);
@@ -169,7 +195,8 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
   const opacity = Number(catalog?.drop.theme['background-image-opacity'] ?? 18) || 18;
   return (
     <RackSessionContext.Provider value={{
-      catalog,catalogError,loadingDrop,retryCatalog:()=>retryRef.current(),cart, count, changeQuantity, colors, selectedColors, position,
+      catalog,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
+      phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
       selectColor: (slug, color) => setSelectedColors(current => ({ ...current, [slug]: color })),
     }}>
       {picture && /^https:\/\//i.test(picture) && <img className="faded-drop-background" src={picture} alt="" aria-hidden="true" style={{opacity: Math.min(40, Math.max(5, opacity))/100}}/>}

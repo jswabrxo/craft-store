@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
+import {storefrontOrigin as storefront} from '@/lib/storefront-url';
 
 const statuses = [
   ['received', 'Received'],
@@ -10,8 +11,6 @@ const statuses = [
   ['completed', 'Completed'],
   ['cancelled', 'Cancelled'],
 ] as const;
-
-const storefront = 'https://odd-objects-craft-store.workspace-073240.chatgpt.site';
 
 export function OrderArtworkEditor({theme, onChange, onUpload, busy, hidden}: {
   theme: Record<string, string>;

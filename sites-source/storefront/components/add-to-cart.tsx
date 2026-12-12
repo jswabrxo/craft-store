@@ -15,7 +15,7 @@ import { peso } from '@/lib/products';
 export function ProductDetails({ slug, name: fallbackName, type: fallbackType, price: fallbackPrice }: {
   slug: string; name: string; type: string; price: number;
 }) {
-  const {catalog, count, position}=useRackSession();
+  const {catalog, count, position:positionRef}=useRackSession();
   const mounted=useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const item=catalog?.products.find(p=>p.slug===slug);
   const name=item?.name??fallbackName,type=item?.type??fallbackType,price=item?.price??fallbackPrice;
@@ -30,15 +30,15 @@ export function ProductDetails({ slug, name: fallbackName, type: fallbackType, p
     <p><LinkedCopy text={item?.materials}/></p>{item?.sizing && <p className="product-sizing"><LinkedCopy text={item.sizing}/></p>}
     {type.toLowerCase()==='bracelet'&&<SizeHelper sizing={item?.sizing}/>}
     <div className="product-cart">
-      {color && catalog?.drop.is_active !== false && <RestockForm key={color.slug} product={slug} color={color.slug} />}
+      {color && item && catalog?.drop.is_active && <RestockForm key={color.slug} product={slug} color={color.slug} />}
     </div>
     <MatchingPieces slug={slug} type={type}/>
     <div className="product-dock-space" aria-hidden="true"/>
-    {mounted && catalog?.drop.is_active !== false && createPortal(
+    {mounted && item && catalog?.drop.is_active && createPortal(
       <nav className="product-dock" aria-label="Product purchase actions">
         <CartControls slug={slug} name={name} color={color} showQuantity={false}/>
         {count > 0
-          ? <Link className="product-dock-checkout" href="/?checkout=1#cart" onNavigate={()=>{position.current=null;}}>Checkout</Link>
+          ? <Link className="product-dock-checkout" href="/?checkout=1#cart" onNavigate={()=>{positionRef.current=null;}}>Checkout</Link>
           : <button className="product-dock-checkout" type="button" disabled>Checkout</button>}
       </nav>,
       document.body

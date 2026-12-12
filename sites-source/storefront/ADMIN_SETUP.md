@@ -1,6 +1,6 @@
 # Store administration
 
-Open `/admin/` on the deployed site. The screen reads and writes Supabase directly using Auth and database row policies. It never receives a service-role key.
+The public storefront’s `/admin/` route links to the private Admin build. Sign in there to manage the store. See [Admin setup](../admin/ADMIN_SETUP.md) for the current workflow.
 
 ## First administrator
 
@@ -22,7 +22,7 @@ where email = 'YOUR_ADMIN_EMAIL';
 - Edit product names, prices, descriptions, materials, sizing, color names and image paths.
 - Publish/unpublish collections. The storefront fetches active published content every 30 seconds and on window focus.
 - Review orders, update sample payment/fulfillment statuses, and save. Customers paste their private order code to retrieve status. Database audit events record changes.
-- Current list shows the newest 100 orders. Larger stores need pagination and server search before launch.
+- The private Admin site searches all orders and displays 25 matches per page.
 
 ## Images
 

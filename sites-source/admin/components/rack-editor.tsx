@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { api, projectUrl, publishableKey } from '@/lib/supabase';
+import { api, writeOne, projectUrl, publishableKey } from '@/lib/supabase';
 import {shapes} from '@/lib/drop-studio';
 import { colorImageUrl, type ProductColor } from '@/lib/colors';
 
@@ -23,7 +23,9 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
     finally { setBusy(false); }
   }
   async function status(slug:string, value:string) {
-    await api('/rest/v1/products?slug=eq.'+encodeURIComponent(slug),{method:'PATCH',body:JSON.stringify({status:value})},token);
+    const original=products.find(product=>product.slug===slug);
+    if(!original)throw Error('Product no longer available. Reload the rack.');
+    await writeOne('products','slug=eq.'+encodeURIComponent(slug)+'&status=eq.'+original.status,token,{status:value});
     setMessage(value==='published'?'Published to the rack.':value==='archived'?'Archived. Order history is preserved.':'Returned to draft.');
   }
   const current=products.find(p=>p.slug===selected);
@@ -50,10 +52,10 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
         <form className="store-form" onSubmit={e=>{
           e.preventDefault();const f=new FormData(e.currentTarget);const title=String(f.get('title')).trim();
           void run(async()=>{if(!title)throw Error('Enter a shelf name.');
-            await api('/rest/v1/shelves?drop_slug=eq.'+encodeURIComponent(drop)+'&shelf_code=eq.'+encodeURIComponent(shelf.shelf_code),{method:'PATCH',body:JSON.stringify({title})},token);
+            await writeOne('shelves','drop_slug=eq.'+encodeURIComponent(drop)+'&shelf_code=eq.'+encodeURIComponent(shelf.shelf_code)+'&title=eq.'+encodeURIComponent(shelf.title),token,{title});
             setMessage('Shelf saved.');
           });
-        }}><label>Name<input name="title" required maxLength={100} defaultValue={shelf.title}/></label><button disabled={busy}>Save shelf</button></form>
+        }}><label>Name<input key={shelf.title} name="title" required maxLength={100} defaultValue={shelf.title}/></label><button disabled={busy}>Save shelf</button></form>
         <label>Shelf icon<select value={shelfIcons?.[shelf.shelf_code]??''}
           onChange={event=>setShelfIcon(shelf.shelf_code,event.target.value)}>
           <option value="">None</option>{Object.entries(shapes).map(([value,icon])=><option key={value} value={value}>{icon} {value}</option>)}
@@ -61,7 +63,7 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
         <small>Use Save changes in the toolbar to publish the icon.</small>
         {products.some(p=>p.shelf_code===shelf.shelf_code)?<p>Only empty shelves can be deleted.</p>:deleteShelf===shelf.shelf_code?<div>
           <button className="admin-action danger" disabled={busy} onClick={()=>void run(async()=>{
-            await api('/rest/v1/shelves?drop_slug=eq.'+encodeURIComponent(drop)+'&shelf_code=eq.'+encodeURIComponent(shelf.shelf_code),{method:'DELETE'},token);
+            await writeOne('shelves','drop_slug=eq.'+encodeURIComponent(drop)+'&shelf_code=eq.'+encodeURIComponent(shelf.shelf_code)+'&title=eq.'+encodeURIComponent(shelf.title),token);
             setDeleteShelf('');setMessage('Shelf deleted.');
           })}>Confirm delete shelf</button> <button className="admin-action" onClick={()=>setDeleteShelf('')}>Cancel</button>
         </div>:<button className="admin-action danger" disabled={busy} onClick={()=>setDeleteShelf(shelf.shelf_code)}>Delete empty shelf</button>}

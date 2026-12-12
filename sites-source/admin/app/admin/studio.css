@@ -282,3 +282,4 @@
  .studio-loading-progress span { animation:studio-loading-sweep 1.25s ease-in-out infinite alternate; }
 }
 @keyframes studio-loading-sweep { from { transform:translateX(-15%); } to { transform:translateX(177%); } }
+.admin-page .order-pagination { align-items:center; justify-content:center; margin:1rem 0; font-variant-numeric:tabular-nums; }

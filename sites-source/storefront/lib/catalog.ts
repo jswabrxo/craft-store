@@ -12,6 +12,6 @@ export async function loadCatalog(requested?:string | null, signal?:AbortSignal,
  const drops:Drop[]=await api('/rest/v1/drops?select=*&is_published=eq.true&'+(requested?'slug=eq.'+encodeURIComponent(requested):'is_active=eq.true'),{signal});
  const drop=drops[0]; if(!drop) return null;
  onDrop?.(drop);
- const [rows,shelves]=await Promise.all([api('/rest/v1/products?select=*&drop_slug=eq.'+encodeURIComponent(drop.slug)+'&order=featured.desc,display_order',{signal}),api('/rest/v1/shelves?select=*&drop_slug=eq.'+encodeURIComponent(drop.slug)+'&order=display_order',{signal})]);
- return {drop,shelves:(shelves as Shelf[]).sort((a,b)=>(a.rack_rank??a.display_order)-(b.rack_rank??b.display_order)),products:rows.map((p:Record<string,any>)=>({...p,shelf:p.shelf_code,type:p.product_type,price:p.price_centavos/100})) as Product[]};
+ const [rows,shelves]=await Promise.all([api('/rest/v1/products?select=*&status=eq.published&drop_slug=eq.'+encodeURIComponent(drop.slug)+'&order=featured.desc,display_order',{signal}),api('/rest/v1/shelves?select=*&drop_slug=eq.'+encodeURIComponent(drop.slug)+'&order=display_order',{signal})]);
+ return {drop,shelves:(shelves as Shelf[]).sort((a,b)=>(a.rack_rank??a.display_order)-(b.rack_rank??b.display_order)),products:rows.map((p:Product & {shelf_code:string;product_type:string;price_centavos:number})=>({...p,shelf:p.shelf_code,type:p.product_type,price:p.price_centavos/100})) as Product[]};
 }

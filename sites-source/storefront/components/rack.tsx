@@ -29,7 +29,7 @@ import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations
 import { RackMotion } from './product-motion';
 import RackMenu from './rack-menu';
 export default function Rack() {
-  const { catalog, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
+  const { catalog, phase, cartChanges, acceptChanges, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
   const products=catalog?.products??[];
   const drop=catalog?.drop;
   const studio=readStudio(drop?.theme);
@@ -176,7 +176,7 @@ export default function Rack() {
 
   if (!catalog) return <StoreLoading error={catalogError} theme={loadingDrop?.theme} brand={loadingDrop?.title} onRetry={retryCatalog}/>;
   return <main className="mx-auto max-w-3xl">
-    {drop && (!drop.is_active || Date.parse(drop.preorder_closes_at??'')<=Date.now()) &&
+    {drop && phase==='closed' &&
       <ClosedDropNotice key={drop.slug} layout={drop.theme.layout} artwork={drop.theme['closed-drop-image']} navigate={scrollToSection}/>}
     <a className="skip" href="#collection" onClick={event => followSection(event, 'collection')}>Skip to collection</a>
     <nav className="topbar flex items-center justify-between" aria-label="Main"><a href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => followSection(event, 'cart')}><CartIcon className="nav-cart-icon" /> Cart <span className="count">{count}</span></a><span className={`compact-drop${compactTitle ? ' is-visible' : ''}`} aria-hidden="true"><span className="dynamic-title">{plainStorefrontText(drop?.title??'')}</span></span>
@@ -184,7 +184,7 @@ export default function Rack() {
     {featured.placement!=='before-shelves'&&carousel}
     <header className="hero text-center drop-hero">
       <DropMedia item={studio.media?.cover} label="Drop cover"/>
-      <p className="drop-brand">{BRAND}</p>
+      <p className="drop-brand"><LinkedCopy text={drop?.brand_name||BRAND}/></p>
       {drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
         <span className="scrapbook-star">★</span>
         <span className="scrapbook-note"><b>FOUND!</b><i>2009</i></span>
@@ -238,7 +238,7 @@ export default function Rack() {
         <h3 id="cart-title">{copy.cart||'Your cart'} <span className="count">{count}</span></h3>
         <button type="button" className="drawer-close cart-drawer-close" onClick={()=>closeCart()}>Close cart</button>
         <DemoCheckout onSupportNavigate={closeCart} checkCartCapacity={checkCartCapacity} clearPurchasedCart={lines=>removeCartLines(lines)}
-          removeStockChecks={checkedItems.length?()=>removeCartLines(checkedItems):undefined} total={drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) ? 0 : subtotal}>
+          removeStockChecks={checkedItems.length?()=>removeCartLines(checkedItems):undefined} total={phase!=='open' ? 0 : subtotal}>
           <CartIcon className="tray-cart-icon" />
           {cartItems.length === 0 ? <div><p>{copy['empty-cart']||'Your cart is empty.'}</p></div> :
             <ul>{cartItems.map(({ item, color, quantity }) => (
@@ -252,11 +252,16 @@ export default function Rack() {
                   onClick={event => removeLine(event.currentTarget.closest('li'), () => changeQuantity(item.slug, color, -quantity))}><span className="button-icon" aria-hidden="true">×</span>Remove</button>
               </li>
             ))}</ul>}
+        {cartChanges.length>0&&<div className="cart-updates" role="status">
+          <strong>Your cart changed</strong>
+          {cartChanges.map((text,index)=><p key={index}>{text}</p>)}
+          <button type="button" onClick={acceptChanges}>{cart.length?'Accept changes':'Got it'}</button>
+        </div>}
         {cartItems.length > 0 && <>
           <PackagingPreview/>
           <p className="cart-total">Subtotal <strong>{peso(subtotal)}</strong></p>
         </>}
-         {drop && (!drop.is_active || Date.parse(drop.preorder_opens_at??'')>Date.now() || Date.parse(drop.preorder_closes_at??'')<=Date.now()) && <p role="status">Preorders are closed.</p>}
+         {phase!=='open' && <p role="status">{phase==='upcoming'?'Preorders haven’t opened yet.':'Preorders are closed.'}</p>}
         </DemoCheckout>
         <div className="shelf-edge" aria-hidden="true" />
       </section>
@@ -266,7 +271,7 @@ export default function Rack() {
       {retro ? <>
         <ProfilePost key={drop?.slug} dropSlug={drop?.slug??'profile'} author={drop?.brand_name??'ODD OBJECTS'} body={drop?.about_copy} image={profileImage(drop?.theme['profile-image'])}/>
       </> : <>
-        <h2 id="about-title" className="dynamic-title">About {BRAND}</h2>
+        <h2 id="about-title" className="dynamic-title">About <LinkedCopy text={drop?.brand_name||BRAND}/></h2>
         <p><LinkedCopy text={drop?.about_copy}/></p>
       </>}
       <Bato key={'bato-'+drop?.slug} studio={studio} layout={drop?.theme.layout}/>
