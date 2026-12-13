@@ -283,3 +283,12 @@
 }
 @keyframes studio-loading-sweep { from { transform:translateX(-15%); } to { transform:translateX(177%); } }
 .admin-page .order-pagination { align-items:center; justify-content:center; margin:1rem 0; font-variant-numeric:tabular-nums; }
+.admin-page #drop-settings-form .appearance-nav button[aria-pressed=false] {
+ background:#dceeea; color:#193f3e; border:1px solid #789f9a; text-shadow:none;box-shadow:none;
+}
+.admin-page #drop-settings-form .appearance-nav button[aria-pressed=true] {
+ background:#154944;color:white;border:1px solid #154944;text-shadow:none;
+}
+.admin-page #drop-settings-form .appearance-nav button:focus-visible{outline:3px solid #c67614;outline-offset:2px}
+.admin-page .quick-art img{display:block;max-height:150px;max-width:100%;object-fit:contain;margin-block:8px}
+.admin-page .quick-art{margin-block:10px}

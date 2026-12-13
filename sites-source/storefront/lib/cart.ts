@@ -26,6 +26,7 @@ export function changeLine(cart:CartLine[],snapshot:Snapshot,slug:string,variant
   const item=snapshot.catalog.products.find(row=>row.slug===slug);
   const color=snapshot.colors[slug]?.find(row=>row.slug===variant);
   if(!item||!color||!Number.isInteger(delta))return cart;
+  if(delta>0&&isExtra(item)&&!extrasOpen(snapshot.catalog,cart))return cart;
   const quantity=Math.min(quantityLimit(snapshot.catalog.drop,item,color),(current?.quantity??0)+delta);
   if(quantity<=0)return current?cart.filter(line=>line!==current):cart;
   if(quantity===current?.quantity)return cart;
@@ -52,5 +53,31 @@ export function reconcileCart(cart:CartLine[],previous:Catalog|null,snapshot:Sna
     if(old?.name!==item.name||color.name!==line.color.name)changes.push(label+' is now '+item.name+' · '+color.name+'.');
     next.push({slug:line.slug,quantity,color});
   }
-  return {cart:next,changes};
+  const eligible=visibleCatalog(catalog,next);
+  const kept=next.filter(line=>eligible.products.some(p=>p.slug===line.slug));
+  if(kept.length!==next.length)changes.push('Add-ons removed because the cart no longer qualifies.');
+  return {cart:kept,changes};
+}
+
+export function isExtra(item:Product){
+  return /^(stickers?|button[ -]?pins?|add[ -]?ons?)$/i.test(item.type?.trim()??'');
+}
+
+export function extrasOpen(catalog:Catalog,cart:CartLine[]){
+  let cents=0;
+  for(const line of cart){
+    const item=catalog.products.find(p=>p.slug===line.slug);
+    if(!item||line.quantity<=0||isExtra(item))continue;
+    if(/^bracelets?$/i.test(item.type?.trim()??''))return true;
+    cents+=Math.round(item.price*100)*line.quantity;
+  }
+  const min=Number(catalog.drop.theme['addon-min']);
+  return Number.isSafeInteger(min)&&min>0&&cents>=min*100;
+}
+
+export function visibleCatalog(catalog:Catalog,cart:CartLine[]):Catalog{
+  if(extrasOpen(catalog,cart))return catalog;
+  const products=catalog.products.filter(p=>!isExtra(p));
+  const shelves=catalog.shelves.filter(s=>products.some(p=>p.shelf===s.shelf_code)||!catalog.products.some(p=>p.shelf===s.shelf_code));
+  return {...catalog,products,shelves};
 }

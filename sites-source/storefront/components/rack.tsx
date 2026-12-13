@@ -4,7 +4,7 @@ import {Brownout,DropCommunity} from './drop-community';
 import {FeaturedCarousel} from './featured-carousel';
 import {featuredSettings} from '@/lib/featured';
 import {DropMedia,DropResidents,Bato} from './drop-decor';
-import {bannerArt,closedDropArt,sceneFor} from '@/lib/theme-art';
+import {closedDropArt,sceneFor} from '@/lib/theme-art';
 import {plainStorefrontText} from '@/lib/storefront-link';
 import { LinkedCopy } from './linked-copy';
 import {StoreSupport} from './store-support';
@@ -14,7 +14,7 @@ import { ProfilePost } from './profile-comments';
 import {ShopChime} from './shop-chime';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+
 import { peso } from '@/lib/products';
 import {ResumeInfo} from './resume-info';
 import {rpc} from '@/lib/supabase';
@@ -36,12 +36,13 @@ export default function Rack() {
   const studio=readStudio(drop?.theme);
   const memeShelf:NonNullable<Studio['memeShelf']>=studio.memeShelf??defaultMemeShelf;
   const copy=studio.copy??{};
-  const featured=featuredSettings(drop?.theme);
+  const settings=featuredSettings(drop?.theme);
+  const featured={...settings,cards:settings.cards.filter(card=>!card.product||products.some(p=>p.slug===card.product))};
   const carousel=<FeaturedCarousel key={drop?.slug} settings={featured} layout={drop?.theme.layout}
    productHref={slug=>productPath(slug,drop)} collectionHref={slug=>'/?drop='+encodeURIComponent(slug)}/>;
   const available=products.filter(product=>colors?.[product.slug]?.some(color=>color.stock_quantity!==0));
   const cover=studio.media?.cover;
-  const banner=bannerArt(drop?.theme??{},!!safeMedia(cover?.image)&&!cover?.hidden);
+  const banner=!cover?.hidden&&!['x','y','mobileX','mobileY','size','rotation','opacity','layer','message','link'].some(k=>cover&&k in cover)?safeMedia(cover?.image):undefined;
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
   const [compactTitle, setCompactTitle] = useState(false);
@@ -186,8 +187,8 @@ export default function Rack() {
       <div className="rack-tools"><ShopChime hideControl={compactTitle}/><RackMenu onSectionNavigate={scrollToSection} /></div></nav>
     {featured.placement!=='before-shelves'&&carousel}
     <header className="hero text-center drop-hero" data-illustrated={!!banner}>
-      {banner&&<div className="theme-landscape" aria-hidden="true"><Image unoptimized src={banner} width={640} height={160} alt="" loading="eager" fetchPriority="high"/></div>}
-      <DropMedia item={studio.media?.cover} label="Drop cover"/>
+      {banner&&<div className="theme-landscape" aria-hidden="true"><img src={banner} width={640} height={160} alt="" loading="eager" fetchPriority="high"/></div>}
+      {!banner&&<DropMedia item={cover} label="Drop cover"/>}
       {!retro&&<p className="drop-brand"><LinkedCopy text={drop?.brand_name||BRAND}/></p>}
       {!banner&&drop?.theme.layout==='lost-found'&&<div className="scrapbook-sprites" aria-hidden="true">
         <span className="scrapbook-star">★</span>
@@ -211,17 +212,20 @@ export default function Rack() {
         {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
       </div>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
+      {studio.brownout?.enabled!==false&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout??{}} layout={drop?.theme.layout}/>}
       <DropResidents key={drop?.slug} studio={studio}/>
     </header>
     {featured.placement==='before-shelves'&&carousel}
     <div className="rack" id="collection" tabIndex={-1}>
       <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
       <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
-      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)]).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
+      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)] as const).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
         <h3 id={`shelf-${number}`} tabIndex={-1}>{shapes[studio.shapes?.[number as string]??'']&&<span className="shelf-shape" aria-hidden="true">{shapes[studio.shapes![number as string]]}</span>}{title as string}</h3>
+        {studio.pictureShelves?.[number]?.enabled&&safeMedia(studio.pictureShelves[number].image)?
+          <img src={studio.pictureShelves[number].image} alt={studio.pictureShelves[number].alt||title} className="picture-shelf"/>:
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
           {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item}/>)}
-        </div>
+        </div>}
         <div className="shelf-edge" aria-hidden="true" />
       </section>)}
       {!memeShelf.hidden&&(safeMedia(memeShelf.image)||memeShelf.caption?.trim())&&
@@ -281,7 +285,7 @@ export default function Rack() {
         <p><LinkedCopy text={drop?.about_copy}/></p>
       </>}
       <Bato key={'bato-'+drop?.slug} studio={studio} layout={drop?.theme.layout}/>
-      {studio.brownout?.enabled&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout} layout={drop?.theme.layout}/>}
+
       {drop&&<DropCommunity key={'community-'+drop.slug} slug={drop.slug} studio={studio}/>}
 
 
@@ -306,7 +310,7 @@ function ClosedDropNotice({layout,artwork,navigate}:{layout?:string;artwork?:str
   },[]);
   const style=layout==='lost-found'?'scrapbook':layout==='8bit'?'arcade':layout==='profile'?'jejemon':layout==='last-trip'||layout==='aero'?'retro':'clear';
   const headline=style==='scrapbook'?'Back after recess.':style==='jejemon'?'oFfLiNe nA p0 :’) See u sa next drop.':(style==='retro'||style==='arcade')?'Session ended. Next drop loading…':'This drop is closed. You can still browse the archive or check your order.';
-  const image=closedDropArt(artwork,layout);
+  const image=closedDropArt(artwork);
   function go(section:string){
     dialog.current?.close();
     navigate(section);

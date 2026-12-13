@@ -361,3 +361,30 @@ html:not([data-brownout]) main[data-scene=sari-sari] #collection .nameplate {
   border: 2px dashed #a95939;
   background: #fff2c4;
 }
+
+.picture-shelf { width:100%; height:auto; display:block; border-radius:inherit; }
+.theme-landscape img { min-height:0; object-fit:contain; }
+.drop-hero .brownout-control .browse { min-height:44px; padding:.4rem .9rem; margin-top:.5rem; }
+main[data-scene="8bit"] .drop-hero[data-illustrated=false] { padding-bottom:3.6rem; }
+main[data-scene="lost-found"] .drop-hero[data-illustrated=false] { padding-top:3rem; }
+main[data-scene=fiesta] .drop-hero[data-illustrated=false]::before {
+ content:"";left:0;top:0;width:100%;height:14px;filter:none;
+ background:repeating-linear-gradient(90deg,#dc3d58 0 24px,#ffbe37 24px 48px,#008e83 48px 72px);
+ mask:conic-gradient(from 135deg at top,#000 90deg,transparent 0) 0 0/24px 12px repeat-x;
+}
+html[data-store-theme][data-brownout] { background:var(--brownout-art,none) center/cover fixed no-repeat,var(--brownout-shade,var(--brownout-canvas)); }
+html[data-brownout][data-custom-night] main {
+ --theme-background:var(--brownout-shade);
+ --theme-surface:color-mix(in srgb,var(--brownout-shade),white 7%);
+ --theme-rack-tone:color-mix(in srgb,var(--brownout-shade),white 12%);
+ --theme-button-tone:color-mix(in srgb,var(--brownout-shade),white 18%);
+ --theme-accent:color-mix(in srgb,var(--brownout-shade),white 78%);
+ --theme-ink:white;
+}
+html[data-brownout] main[data-scene] :is(#collection,.topbar,.about-panel,#collection .nameplate,#collection .image-box,#collection .rack-heading,#collection .drop-shelf>h3,.profile-strip,#collection .rack-post,.drop-hero,.drop-status,.drop-sign) {
+ background:var(--theme-surface); color:var(--theme-ink);text-shadow:none;
+}
+html[data-brownout] main[data-scene] :is(#collection .rack-heading h2,#collection .shelf-number,#collection .nameplate a,.drop-hero .intro,.drop-hero .eyebrow,.drop-label) {color:var(--theme-ink);text-shadow:none}
+html[data-brownout] main[data-scene] :is(#rack-menu-trigger,.browse,.topbar>a,.count,.shop-chime,#collection .save-button,#collection .quantity button,.brownout-control button) {
+ background:var(--theme-button-tone);color:var(--theme-ink);text-shadow:none;
+}

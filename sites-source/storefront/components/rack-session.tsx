@@ -8,7 +8,7 @@ import { parseGoogleFont, googleFontUrl, fontSuggestions } from '@/lib/theme-fon
 import { loadCatalog, type Drop } from '@/lib/catalog';
 import { loadColors, placeholderColors, type ProductColor } from '@/lib/colors';
 
-import {changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
+import {visibleCatalog,changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
 
 type RackPosition = { slug: string; scrollY: number; url: string; focusId?: string };
 type RackSession = {
@@ -67,6 +67,12 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
             setCatalogError(requested?'This drop is unavailable.':'There is no active collection right now. Try again shortly.');
             return null;
           }
+          const pictures=readStudio(data.drop.theme).pictureShelves;
+          data.shelves=data.shelves.filter(s=>data.products.some(p=>p.shelf===s.shelf_code)||(pictures?.[s.shelf_code]?.enabled&&safeMedia(pictures[s.shelf_code].image)));
+          data.products=data.products.filter(item=>{
+            const pic=pictures?.[item.shelf];
+            return !(pic?.enabled&&safeMedia(pic.image));
+          });
           const next={catalog:data,colors:palette};
           setState(current=>{
             const updated=reconcileCart(current.cart,current.snapshot?.catalog??null,next);
@@ -175,7 +181,9 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
       const data=current.snapshot;
       if(!data||(delta>0&&salePhase(data.catalog.drop,timestamp)!=='open'))return current;
       const updated=changeLine(current.cart,data,slug,color.slug,delta);
-      return updated===current.cart?current:{...current,cart:updated};
+      if(updated===current.cart)return current;
+      const checked=reconcileCart(updated,data.catalog,data);
+      return {...current,cart:checked.cart,changes:[...current.changes,...checked.changes]};
     });
   }
 
@@ -195,7 +203,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
   const opacity = Number(catalog?.drop.theme['background-image-opacity'] ?? 18) || 18;
   return (
     <RackSessionContext.Provider value={{
-      catalog,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
+      catalog:catalog?visibleCatalog(catalog,cart):null,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
       phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
       selectColor: (slug, color) => setSelectedColors(current => ({ ...current, [slug]: color })),
     }}>

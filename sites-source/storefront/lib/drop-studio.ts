@@ -39,6 +39,7 @@ export type Studio = {
   rocks?: {id:string;name:string;bio:string;image?:string}[];
   poll?: {id:string;question:string;options:{id:string;label:string}[]};
   visitorLabel?: string;
+  pictureShelves?:Record<string,{image:string;alt:string;enabled:boolean}>;
   shapes?:Record<string,string>;
   copy?:Record<string,string>;
   notices?:string;

@@ -117,3 +117,27 @@ test('price, quantity and name changes are disclosed once and new photos follow 
   assert.equal(reconcileCart(updated.cart,next.catalog,next).changes.length,0);
   assert.equal(cart[0].quantity,4);
 });
+
+import {visibleCatalog,extrasOpen} from '../storefront/lib/cart.ts';
+test('stickers and pins unlock with a bracelet and relock on removal',()=>{
+ const catalog={drop,products:[{...item,type:'Sticker'},{...item,slug:'pin',type:'Button pin'},{...item,slug:'b',type:'Bracelet'}],shelves:[]};
+ const snapshot={catalog,colors:{stone:[blue],b:[blue]}};
+ assert.deepEqual(visibleCatalog(catalog,[]).products.map(p=>p.slug),['b']);
+ assert.deepEqual(changeLine([],snapshot,'stone','blue',1),[]);
+ const full=changeLine([],snapshot,'b','blue',1);
+ assert.equal(visibleCatalog(catalog,full).products.length,3);
+ const both=changeLine(full,snapshot,'stone','blue',1);
+ assert.equal(both.length,2);
+ const changed=reconcileCart(changeLine(both,snapshot,'b','blue',-1),catalog,snapshot);
+ assert.equal(changed.cart.length,0);
+ assert.match(changed.changes[0],/Add-ons/);
+});
+test('only regular items qualify for the optional minimum',()=>{
+ const catalog={drop:{...drop,theme:{}},products:[{...item,type:'Anik-anik'},{...item,slug:'pin',type:'Add-on'}],shelves:[]};
+ const lines=[...cart,{...cart[0],slug:'pin'}];
+ assert.equal(extrasOpen(catalog,lines),false);
+ catalog.drop.theme['addon-min']='481';
+ assert.equal(extrasOpen(catalog,lines),false);
+ catalog.drop.theme['addon-min']='480';
+ assert.equal(extrasOpen(catalog,lines),true);
+});

@@ -14,7 +14,7 @@ function browserId() {
 }
 export function Brownout({config,layout}:{config:NonNullable<Studio['brownout']>;layout?:string}) {
  const [active,setActive]=useState(false);
- const preset=config.preset??brownoutPreset(layout);
+ const preset=config.preset||brownoutPreset(layout||'aero');
  useEffect(()=>{try{setActive(localStorage.getItem('brownout')==='on');}catch{}},[]);
  const image=safeMedia(config.background);
  const shade=hex(config.shade);
@@ -24,9 +24,11 @@ export function Brownout({config,layout}:{config:NonNullable<Studio['brownout']>
   const root=document.documentElement;
   root.dataset.brownout=preset;
   if(shade)root.style.setProperty('--brownout-shade',shade);
+   root.toggleAttribute('data-custom-night',!!shade);
   if(image)root.style.setProperty('--brownout-art','url('+JSON.stringify(image)+')');
   return()=>{
    delete root.dataset.brownout;
+   root.removeAttribute('data-custom-night');
    root.style.removeProperty('--brownout-shade');
    root.style.removeProperty('--brownout-art');
   };

@@ -103,7 +103,7 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
     }}>
       <h3>{draft.source?'Duplicate product':'New product'}</h3>
       <label>Name<input name="name" required maxLength={100} defaultValue={draft.source?draft.source.name+' copy':''}/></label>
-      <label>Type<select name="type" defaultValue={draft.source?.product_type??'Bracelet'}><option>Bracelet</option><option>Keychain</option></select></label>
+      <label>Type<select name="type" defaultValue={draft.source?.product_type??'Bracelet'}><option>Bracelet</option><option>Keychain</option><option>Anik-anik</option><option>Sticker</option><option>Button pin</option><option>Add-on</option></select></label>
       <label>Price in pesos<input name="price" type="number" min="1" max="1000000" step=".01" required defaultValue={draft.source?draft.source.price_centavos/100:undefined}/></label>
       {!draft.source&&<><label>First color<input name="color" required defaultValue="Original"/></label><label>Swatch<input name="swatch" type="color" defaultValue="#a8a0dd"/></label></>}
       <button disabled={busy}>Save draft</button><button type="button" onClick={()=>setDraft(undefined)}>Cancel</button>

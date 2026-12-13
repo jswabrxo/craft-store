@@ -5,9 +5,9 @@ import {colorImageUrl} from '@/lib/colors';
 import {brownoutPresets,brownoutPreset,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
 import {ImageFraming} from './image-framing';
 
-export function MoreDropSettings({studio,save,upload,swatches,area,layout}:{
+export function MoreDropSettings({studio,save,upload,swatches,area,layout,seed="#438bad"}:{
  studio:Studio;save:(value:Studio)=>void;upload:(file:File)=>Promise<string>;
- swatches?:{id:string;label:string}[];area:'palette'|'bato'|'variants'|'meme';layout?:string;
+ swatches?:{id:string;label:string}[];area:'palette'|'bato'|'variants'|'meme';layout?:string;seed?:string;
 }) {
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -79,12 +79,14 @@ export function MoreDropSettings({studio,save,upload,swatches,area,layout}:{
   </>}
   <small>The preview keeps the variant color until you pick a background shade here.</small>
  </details>}
- {area==='palette'&&<details><summary>Brownout Mode</summary>
-  <label><input type="checkbox" checked={brownout.enabled??false} onChange={e=>setBrownout({...brownout,enabled:e.target.checked})}/> Show Brownout toggle</label>
-  <label>Dark palette<select value={brownout.preset??''} onChange={e=>setBrownout({...brownout,preset:e.target.value||undefined})}>
+ {area==='palette'&&<details open><summary>Brownout Mode · dark palette generator</summary>
+  <label><input type="checkbox" checked={brownout.enabled??true} onChange={e=>setBrownout({...brownout,enabled:e.target.checked})}/> Show Brownout toggle</label>
+  <label>Dark palette<select value={brownout.preset??''} onChange={e=>setBrownout({...brownout,preset:e.target.value||undefined,shade:undefined,enabled:true})}>
    <option value="">Match storefront theme</option>{Object.entries(brownoutPresets).map(([id,preset])=><option key={id} value={id}>{preset.label}</option>)}
   </select></label>
   <label>Background shade<input type="color" value={brownout.shade||shade} onChange={e=>setBrownout({...brownout,shade:e.target.value})}/></label>
+  <div style={{background:brownout.shade||shade,color:'white',padding:16,borderRadius:8}}>Night preview · {brownout.shade||shade}</div>
+  <button type="button" onClick={()=>setBrownout({...brownout,enabled:true,shade:'#'+[1,3,5].map(i=>Math.round(parseInt(seed.slice(i,i+2),16)*.2+9).toString(16).padStart(2,'0')).join('')})}>Generate night palette from accent</button>
   {brownout.shade&&<button type="button" onClick={()=>setBrownout({...brownout,shade:undefined})}>Use palette shade</button>}
   {file('Upload alternate background',background=>setBrownout({...brownout,background}))}
   {file('Upload alternate Bato',mascot=>setBrownout({...brownout,mascot}))}

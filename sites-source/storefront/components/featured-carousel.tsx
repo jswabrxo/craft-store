@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
+import Link from 'next/link';
 import {safeMedia} from '@/lib/drop-studio';
 import {hex,ratio,safeLink,visibleCards,type FeaturedSettings} from '@/lib/featured';
 
@@ -92,7 +93,7 @@ export function FeaturedCarousel({settings,layout,preview=false,productHref,coll
      {card.bottom&&<div className="featured-overlay featured-overlay-bottom" style={overlay}>{card.bottom}</div>}
     </div>}
     {card.caption&&<p>{card.caption}</p>}
-    {href&&(preview?<span>{card.button||'Open link'}</span>:<a className="browse" href={href}>{card.button||'Open link'}</a>)}
+    {href&&(preview?<span>{card.button||'Open link'}</span>:<Link className="browse" href={href}>{card.button||'Open link'}</Link>)}
     {card.reaction&&<button type="button" onClick={()=>setReaction(text=>text?'':card.reaction??'')}>{href?'React':card.button||'React'}</button>}
     {reaction&&<p role="status">{reaction}</p>}
    </article>
