@@ -23,9 +23,10 @@ test('quantity applies across bracelets and variants and removal relocks all dep
  assert.equal(cart.length,2);
  const next=changeLine(cart,snapshot,'Bracelet','mint',-1);
  const checked=reconcileCart(next,c,snapshot);
- assert.deepEqual(checked.cart,[line('Bracelet')]);
- assert.equal(checked.changes.length,1);
- assert.equal(changeLine(checked.cart,snapshot,'Ikakabit','mint',1).length,1);
+ assert.deepEqual(checked.cart,[line('Bracelet'),line('Button pin')]);
+ assert.equal(extraProgress(c,checked.cart).blocked,true);
+ assert.equal(extraProgress(c,cart).blocked,false);
+ assert.equal(extraProgress(c,[line('Keychain')]).blocked,false);
 });
 test('only regular items count toward an optional peso alternative',()=>{
  const c=catalog({'addon-min':'200','addon-bracelets':'3','addon-anik':'required'});

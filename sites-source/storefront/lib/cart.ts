@@ -26,7 +26,6 @@ export function changeLine(cart:CartLine[],snapshot:Snapshot,slug:string,variant
   const item=snapshot.catalog.products.find(row=>row.slug===slug);
   const color=snapshot.colors[slug]?.find(row=>row.slug===variant);
   if(!item||!color||!Number.isInteger(delta))return cart;
-  if(delta>0&&isExtra(item,snapshot.catalog.drop.theme)&&!extrasOpen(snapshot.catalog,cart))return cart;
   const quantity=Math.min(quantityLimit(snapshot.catalog.drop,item,color),(current?.quantity??0)+delta);
   if(quantity<=0)return current?cart.filter(line=>line!==current):cart;
   if(quantity===current?.quantity)return cart;
@@ -53,10 +52,7 @@ export function reconcileCart(cart:CartLine[],previous:Catalog|null,snapshot:Sna
     if(old?.name!==item.name||color.name!==line.color.name)changes.push(label+' is now '+item.name+' · '+color.name+'.');
     next.push({slug:line.slug,quantity,color});
   }
-  const eligible=visibleCatalog(catalog,next);
-  const kept=next.filter(line=>eligible.products.some(p=>p.slug===line.slug));
-  if(kept.length!==next.length)changes.push('Add-ons removed because the cart no longer qualifies.');
-  return {cart:kept,changes};
+  return {cart:next,changes};
 }
 
 export function isAnik(item:Product){
@@ -85,7 +81,8 @@ export function extraProgress(catalog:Catalog,cart:CartLine[]){
   }
   const open=bracelets>=required||(minimum>0&&cents>=minimum*100);
   const stocked=catalog.products.some(p=>isExtra(p,theme));
-  return {required,minimum,cents,bracelets,open,stocked};
+  const blocked=!open&&cart.some(line=>line.quantity>0&&catalog.products.some(p=>p.slug===line.slug&&isExtra(p,theme)));
+  return {required,minimum,cents,bracelets,open,stocked,blocked};
 }
 
 export function extrasOpen(catalog:Catalog,cart:CartLine[]){

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {productPath} from '@/lib/catalog';
+import {visibleCatalog} from '@/lib/cart';
 import {rackPicks,rackTitle} from '@/lib/rack-picks';
 import {readStudio} from '@/lib/drop-studio';
 import {peso} from '@/lib/products';
@@ -9,7 +10,7 @@ import {colorImageUrl} from '@/lib/colors';
 import {useRackSession} from './rack-session';
 
 export function FeaturedRack({likes}:{likes:string[]}){
- const {catalog,colors}=useRackSession();
+ const {catalog,colors,cart}=useRackSession();
  const [album,setAlbum]=useState(false);
  const [paused,pause]=useState(false);
  const strip=useRef<HTMLDivElement>(null);
@@ -26,7 +27,7 @@ export function FeaturedRack({likes}:{likes:string[]}){
   return ()=>observer.disconnect();
  },[catalog,album,list]);
  if(!catalog)return null;
- const {drop,products}=catalog;
+ const {drop,products}=visibleCatalog(catalog,cart);
  const layout=drop.theme.layout;
  const studio=readStudio(drop.theme);
  const config=studio.featuredRack??{};

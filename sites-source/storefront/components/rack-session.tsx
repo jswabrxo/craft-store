@@ -9,7 +9,7 @@ import { parseGoogleFont, googleFontUrl, fontSuggestions } from '@/lib/theme-fon
 import { loadCatalog, type Drop } from '@/lib/catalog';
 import { loadColors, placeholderColors, type ProductColor } from '@/lib/colors';
 
-import {extraProgress,visibleCatalog,changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
+import {extraProgress,changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
 
 type RackPosition = { slug: string; scrollY: number; url: string; focusId?: string };
 type RackSession = {
@@ -216,6 +216,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
 
   async function verifyCart(){
     if(!cart.length||changes.length)throw Error('Review your updated cart before ordering.');
+    if(catalog&&extraProgress(catalog,cart).blocked)throw Error('Meet the minimum for extras or remove them before checkout.');
     if(cart.length>30)throw Error('Please keep each order to 30 different items or fewer.');
     const revision=cartRevision.current;
     const fresh=await retryRef.current();
@@ -230,7 +231,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
   const opacity = Number(catalog?.drop.theme['background-image-opacity'] ?? 18) || 18;
   return (
     <RackSessionContext.Provider value={{
-      catalog:catalog?visibleCatalog(catalog,cart):null,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
+      catalog,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
       extras:catalog?extraProgress(catalog,cart):null,night,setNight,phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
       selectColor: (slug, color) => setSelectedColors(current => ({ ...current, [slug]: color })),
     }}>

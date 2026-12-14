@@ -15,7 +15,7 @@ import { peso } from '@/lib/products';
 export function ProductDetails({ slug, name: fallbackName, type: fallbackType, price: fallbackPrice }: {
   slug: string; name: string; type: string; price: number;
 }) {
-  const {catalog, count, position:positionRef}=useRackSession();
+  const {catalog, count, extras, position:positionRef}=useRackSession();
   const mounted=useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const item=catalog?.products.find(p=>p.slug===slug);
   const name=item?.name??fallbackName,type=item?.type??fallbackType,price=item?.price??fallbackPrice;
@@ -38,9 +38,9 @@ export function ProductDetails({ slug, name: fallbackName, type: fallbackType, p
     {mounted && item && catalog?.drop.is_active && createPortal(
       <nav className="product-dock" aria-label="Product purchase actions">
         <CartControls slug={slug} name={name} color={color} showQuantity={false}/>
-        {count > 0
+        {count > 0 && !extras?.blocked
           ? <Link className="product-dock-checkout" href="/?checkout=1#cart" onNavigate={()=>{positionRef.current=null;}}>Checkout</Link>
-          : <button className="product-dock-checkout" type="button" disabled>Checkout</button>}
+          : <button className="product-dock-checkout" type="button" disabled>{extras?.blocked?"Minimum not met":"Checkout"}</button>}
       </nav>,
       document.body
     )}

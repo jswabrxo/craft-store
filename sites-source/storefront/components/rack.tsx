@@ -33,7 +33,7 @@ import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations
 import { RackMotion } from './product-motion';
 import RackMenu from './rack-menu';
 export default function Rack() {
-  const { catalog, extras, phase, cartChanges, acceptChanges, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
+  const { catalog, phase, cartChanges, acceptChanges, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
   const products=catalog?.products??[];
   const drop=catalog?.drop;
   const studio=readStudio(drop?.theme);
@@ -254,7 +254,7 @@ export default function Rack() {
       </nav>
       <section className="shelf drop-shelf extras-shelf" hidden={!showExtras} aria-label={extraTitle}>
         <ExtraProgress/>
-        {!extraItems.length&&<p>{!catalog?'Loading…':extras?.stocked&&!extras.open?'Meet the requirement above to see the available extras.':'No extras listed for this drop yet.'}</p>}
+        {!extraItems.length&&<p>{!catalog?'Loading…':'No extras listed for this drop yet.'}</p>}
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
           {extraItems.map(item=><RackCard key={item.slug} item={item} liked={likes.includes(item.slug)} toggle={()=>like(item.slug)}/>)}
         </div>
@@ -399,9 +399,9 @@ function RackCard({ item,liked,toggle }: { liked:boolean;toggle:()=>void; item: 
     positionRef.current = { slug: item.slug, scrollY: window.scrollY, url: window.location.href, focusId };
   }
 
-  const nameplate = <div className="nameplate">
+  const nameplate = <div className="nameplate product-label">
       <Link id={linkId} href={href} onNavigate={() => rememberPosition(linkId)}>{item.name}</Link>{item.featured&&<span className="featured-star"><ResumeInfo label="Featured item" message="This item is featured."/></span>}
-      <span>{peso(item.price)}</span>
+      <span className="rack-price">{peso(item.price)}</span>
       {item.is_sample&&<small className="sample-label">Preview sample</small>}
     </div>;
 

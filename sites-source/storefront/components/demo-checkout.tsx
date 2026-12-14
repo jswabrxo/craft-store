@@ -42,7 +42,8 @@ const fulfillment:Record<string,[string,string,string]>={
 };
 type Order={payment_image?:string;drop_slug?:string;status_image?:string;status_image_caption?:string;stock_over_capacity?:boolean;unavailable_items?:string;availability_items?:{line_index?:number;name:string;color:string;stock:number|null;image_path?:string}[];qr_configured?:boolean;tracking_code?:string;tracking_url?:string;transfer_method?:string;code:string;total_centavos:number;payment_status:string;order_status:string;created_at:string;updated_at?:string;transfer_reported?:boolean;payment_ready?:boolean;payment_review?:boolean;qr_theme?:Record<string,string>};
 export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCart,checkCartCapacity,onSupportNavigate}:{onSupportNavigate?:(navigate:()=>void)=>void;total:number;children:ReactNode;checkCartCapacity:()=>Promise<boolean>;removeStockChecks?:()=>void;clearPurchasedCart:(lines:ReturnType<typeof useRackSession>['cart'])=>void}){
- const {cart,catalog,verifyCart,cartChanges}=useRackSession();const [mode,setMode]=useState<"checkout"|"status"|"stock-warning"|null>(null),[platform,setPlatform]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null);
+ const {cart,catalog,verifyCart,cartChanges,extras}=useRackSession();const [mode,setMode]=useState<"checkout"|"status"|"stock-warning"|null>(null),[platform,setPlatform]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null);
+ const blocked=!!extras?.blocked;
  const samples=cart.filter(line=>catalog?.products.some(p=>p.slug===line.slug&&p.is_sample));
  const [delivery,setDelivery]=useState('delivery');
  const [correcting,setCorrecting]=useState(false);
@@ -70,7 +71,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
  const pendingAvailability=!!order&&!order.unavailable_items&&!order.payment_ready&&!order.transfer_reported&&order.payment_status==='demo_unpaid'&&order.order_status==='received'&&(qrConfigured||order.stock_over_capacity||!!order.availability_items?.some(item=>item.stock==null||item.stock<=3));
  const exampleQr=!!order&&!order.unavailable_items&&!pendingAvailability&&!order.transfer_reported&&order.payment_status==='demo_unpaid'&&order.order_status==='received'&&!qrConfigured;
  async function openCheckout(){
-   if(busy)return;
+   if(busy||blocked||cartChanges.length)return;
    setOrder(null);setMessage('');
    if(mode==='checkout'||mode==='stock-warning'){setMode(null);return;}
    setBusy(true);
@@ -96,7 +97,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
  const startCheckout=useEffectEvent(()=>void openCheckout());
  useEffect(()=>{
    const url=new URL(window.location.href);
-   if(!total || url.searchParams.get('checkout')!=='1')return;
+   if(!total || blocked || url.searchParams.get('checkout')!=='1')return;
    const frame=requestAnimationFrame(()=>{
      url.searchParams.delete('checkout');
      window.history.replaceState(window.history.state,'',url);
@@ -153,7 +154,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
 
  if(sandbox)return <CheckoutSample/>;
 
- async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy||samples.length)return;setBusy(true);setMessage('');const form=new FormData(e.currentTarget);
+ async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy||blocked||samples.length)return;setBusy(true);setMessage('');const form=new FormData(e.currentTarget);
  try{await verifyCart();request.current??=crypto.randomUUID();const address=form.get('fulfillment')==='delivery'?{country:'PH',...Object.fromEntries(['region','province','city','barangay','street','zip'].map(key=>[key,String(form.get(key)??'').trim()]))}:null;const result=await rpc('create_store_order_with_address',{p_shipping_address:address,p_name:form.get('name'),p_email:form.get('email'),p_request_id:request.current,p_contact_platform:platform||null,p_contact_handle:platform?String(form.get('social')??'').trim():null,p_items:cart.map(l=>({slug:l.slug,color:l.color.slug,quantity:l.quantity}))});if(!result?.code)throw Error('Order not confirmed. Retry to check the same request.');setOrder(result);clearPurchasedCart(cart);setCode(result.code);rememberOrder(result.code);setMode(null);request.current=null;setMessage('Order saved. Keep your code to check its status.');}catch(err){setMessage(err instanceof Error?err.message:'Could not save order.');}finally{setBusy(false);}}
  async function lookup(value=savedSelection||code){if(busy)return;setCopyFeedback(undefined);setCorrecting(false);setBusy(true);setMessage('');try{const result=await rpc('lookup_sample_order',{p_code:value});setOrder(result);if(result)rememberOrder(result.code);else setMessage('Order not found. Check the complete code. If the shop cancelled and removed the order, contact us for help.');}catch{setMessage('Could not check status. Please retry.');}finally{setBusy(false);}}
  return <div className="db-checkout checkout-icon-buttons">
@@ -170,7 +171,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
          </div>
        </section>}
        {!!total&&removeStockChecks&&<button className="remove-stock-checks" type="button" disabled={busy} onClick={removeStockChecks}>Remove stock-check items</button>}
-   <button className="cart-checkout-primary" disabled={!total||busy||cartChanges.length>0} tabIndex={total>0?0:-1} aria-hidden={!total} aria-expanded={mode==='checkout'} onClick={()=>void openCheckout()}>Checkout · {peso(total)}</button>
+   <button className="cart-checkout-primary" disabled={!total||busy||blocked||cartChanges.length>0} aria-describedby={blocked?"cart-requirement":undefined} tabIndex={total>0?0:-1} aria-hidden={!total} aria-expanded={mode==='checkout'} onClick={()=>void openCheckout()}>Checkout · {peso(total)}</button>
      </div>
    </div>
  </div>
@@ -189,7 +190,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
  {resumeWarning&&<p className="resume-warning" role="alert" style={{left:resumeWarning.x,top:resumeWarning.y}}>No saved order on this device.</p>}
  {mode==='checkout'&&total>0&&<form id="checkout-request" tabIndex={-1} className="store-form checkout-panel checkout-request" onSubmit={submit}>
    <h3>Order request</h3>
-   <CheckoutExtras busy={busy} total={total}/>
+   {blocked?<p role="status">Check your cart minimum before submitting.</p>:<CheckoutExtras busy={busy} total={total}/>}
    {samples.length>0&&<div className="sample-warning" role="status">
     <strong>Preview only</strong>
     <p>Remove the samples to order your other items.</p>
@@ -211,7 +212,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
      <option value="delivery">Philippine delivery</option><option value="arrange">Arrange handoff with the shop</option>
    </select></label>
    {delivery==='delivery'&&<PhilippineAddress/>}
-   <div className="checkout-actions checkout-action-row"><button disabled={busy||cartChanges.length>0||samples.length>0}><CheckoutIcon kind="check"/>{busy?'Saving…':'Submit order request'}</button><small>There’s no charge until you send a payment.</small></div>
+   <div className="checkout-actions checkout-action-row"><button disabled={busy||blocked||cartChanges.length>0||samples.length>0}><CheckoutIcon kind="check"/>{busy?'Saving…':'Submit order request'}</button><small>There’s no charge until you send a payment.</small></div>
    {message&&<p role="status">{message}</p>}
  </form>}
  {mode==='status'&&<form className="store-form checkout-panel checkout-lookup" onSubmit={e=>{e.preventDefault();void lookup();}}>

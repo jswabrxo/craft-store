@@ -45,7 +45,12 @@ export function DropCommunity({slug,studio}:{slug:string;studio:Studio}) {
   return()=>{live=false;};
  },[slug,pollId,voter]);
  return <div className="drop-community">
-  {visits!==undefined&&<p className="drop-sign">{studio.visitorLabel||'Mga Napadaan'} · {visits.toLocaleString()}</p>}
+  {visits!==undefined&&<div className="visit-card">
+   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/>
+   </svg>
+   <span>{studio.visitorLabel||'Mga Napadaan'}</span><strong>{visits.toLocaleString()}</strong>
+  </div>}
   {poll&&poll.question.trim()&&poll.options.filter(option=>option.label.trim()).length>=2&&<section className="drop-sign">
    <h2>{poll.question}</h2>
    <div className="community-options">{poll.options.filter(option=>option.label.trim()).map(option=><button type="button" className="browse" key={option.id}

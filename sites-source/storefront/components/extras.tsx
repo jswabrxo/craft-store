@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import {onExtrasTab,quantityLimit} from '@/lib/cart';
+import {onExtrasTab,quantityLimit,visibleCatalog} from '@/lib/cart';
 import type {Product} from '@/lib/catalog';
 import {peso} from '@/lib/products';
 import {readStudio} from '@/lib/drop-studio';
@@ -12,14 +12,13 @@ export function ExtraProgress({cartLink}:{cartLink?:()=>void}){
  if(!catalog||!extras)return null;
  const {open,required,minimum,cents,bracelets,stocked}=extras;
  const title=catalog.drop.theme['addon-title']?.trim()||'Ikakabit';
- const standalone=!open&&catalog.products.some(onExtrasTab);
- if(!stocked&&(!cartLink||!catalog.products.some(onExtrasTab)))return null;
- return <div className="extra-progress" role="status">
-  <div><strong>{title} · {open||!stocked?'Available':standalone?'More to unlock':'Locked'}</strong>
-   {standalone&&stocked&&<p>Anik-aniks are available now. Meet the minimum below for the other extras.</p>}
-   {stocked&&<p>{bracelets} / {required} {required===1?'bracelet':'bracelets'} in cart{minimum>0&&<> or {peso(cents/100)} / {peso(minimum)} in qualifying items</>}</p>}
+ if(!stocked||(cartLink&&!extras.blocked&&!open))return null;
+ const left=required-bracelets;
+ return <div className="extra-progress" id={cartLink?'cart-requirement':undefined} role="status">
+  <div><strong>{open?title+' · Minimum met':extras.blocked?'Checkout minimum not met':title+' · Checkout minimum'}</strong>
+   {!open&&<p>Add {left} {left===1?'bracelet':'bracelets'}{minimum>0&&<> or spend {peso((minimum*100-cents)/100)} more on qualifying items</>}{extras.blocked?' or remove the restricted extras.':' for stickers, pins and add-ons.'}</p>}
   </div>
-  {cartLink&&<button type="button" className="extra-action" onClick={cartLink}>View extras</button>}
+  {cartLink&&!extras.blocked&&<button type="button" className="extra-action" onClick={cartLink}>View extras</button>}
  </div>;
 }
 
@@ -45,11 +44,11 @@ function Suggestion({item}:{item:Product}){
 }
 
 export function CheckoutExtras({busy,total}:{busy:boolean;total:number}){
- const {catalog,colors}=useRackSession();
+ const {catalog,colors,cart}=useRackSession();
  const [skip,setSkip]=useState(false);
  if(!catalog||catalog.drop.theme['addon-suggest']==='off')return null;
  const studio=readStudio(catalog.drop.theme);
- const items=catalog.products.filter(p=>onExtrasTab(p)&&!studio.pictureShelves?.[p.shelf]?.enabled&&
+ const items=visibleCatalog(catalog,cart).products.filter(p=>onExtrasTab(p)&&!studio.pictureShelves?.[p.shelf]?.enabled&&
    colors?.[p.slug]?.some(c=>c.stock_quantity!==0)).sort((a,b)=>a.price-b.price).slice(0,3);
  if(!items.length)return null;
  return <fieldset className="checkout-extras" disabled={busy}>

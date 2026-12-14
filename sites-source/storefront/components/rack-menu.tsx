@@ -37,7 +37,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
   const [closing, setClosing] = useState(false);
   const router = useRouter();
   const products=(catalog?.products??[]).filter(p=>!onExtrasTab(p));
-  const shelves=(catalog?.shelves??[]).map(s=>({id:"shelf-"+s.shelf_code,label:s.title, products:products.filter(item=>item.shelf===s.shelf_code)})).filter(s=>s.products.length||studio.pictureShelves?.[s.id.slice(6)]?.enabled);
+  const shelves=(catalog?.shelves??[]).map(s=>({id:"shelf-"+s.shelf_code,label:s.title, products:studio.pictureShelves?.[s.shelf_code]?.enabled?[]:products.filter(item=>item.shelf===s.shelf_code)})).filter(s=>s.products.length||studio.pictureShelves?.[s.id.slice(6)]?.enabled);
 
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -53,6 +53,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
     };
     setOpen(true);
     dialog.current?.showModal();
+    dialog.current?.scrollTo(0,0);
   }
 
   function closeMenu(afterClose?: () => void) {
@@ -108,18 +109,25 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
               event.clientY < bounds.top || event.clientY > bounds.bottom) closeMenu();
         }}>
         <div className="drawer-header">
-          <h2 id="rack-menu-title">Rack menu</h2>
+          <h2 id="rack-menu-title">{studio.copy?.['rack-menu']||'Rack menu'}</h2>
           <button type="button" className="drawer-close" onClick={() => closeMenu()}><span aria-hidden="true">×</span> Close</button>
         </div>
-        {studio.brownout?.enabled!==false&&<Brownout config={studio.brownout??{}}/>}
+
         <nav aria-label="Rack navigation">
-          <button type="button" className="extra-action" onClick={()=>jumpTo('ikakabit')}>{catalog?.drop.theme['addon-title']?.trim()||'Ikakabit'} ↗</button>
+          <div className="menu-shortcuts">
+          <a className="drawer-wishlist" href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => {
+            event.preventDefault();
+            jumpTo('cart');
+          }}><span className="drawer-cart-label"><CartIcon className="drawer-cart-icon" /> Your cart</span> <span className="count">{count}</span></a>
+          <button type="button" className="extra-action" onClick={()=>jumpTo('ikakabit')}>{catalog?.drop.theme['addon-title']?.trim()||'Ikakabit'}</button>
+          </div>
           {catalog?.drop.is_active===false && <a className="drawer-current-drop" href="/">Back to current drop</a>}
-          {shelves.map(shelf => <section className="drawer-shelf" key={shelf.id}>
-            <h3><a href={`#${shelf.id}`} onClick={event => {
-              event.preventDefault();
-              jumpTo(shelf.id);
-            }}>{shapes[studio.shapes?.[shelf.id.slice(6)]??'']&&<span aria-hidden="true">{shapes[studio.shapes![shelf.id.slice(6)]]}</span>}{plainStorefrontText(shelf.label)}</a></h3>
+          {shelves.map(shelf => <details className="drawer-shelf" key={shelf.id}>
+            <summary>
+             <span>{shapes[studio.shapes?.[shelf.id.slice(6)]??'']} {plainStorefrontText(shelf.label)}</span>
+             <small>{shelf.products.length||'Picture'}</small>
+            </summary>
+            <a className="jump-shelf" href={'#'+shelf.id} onClick={event=>{event.preventDefault();jumpTo(shelf.id);}}>View shelf →</a>
             {shelf.products.length>0 && <ul>{shelf.products.map(item => <li key={item.slug}>
               <Link href={productPath(item.slug, catalog?.drop)} onNavigate={event => {
                 event.preventDefault();
@@ -129,11 +137,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
                 });
               }}><span>{item.name}</span><span>{peso(item.price)}</span></Link>
             </li>)}</ul>}
-          </section>)}
-          <a className="drawer-wishlist" href="#cart" aria-haspopup="dialog" aria-controls="cart-drawer" onClick={event => {
-            event.preventDefault();
-            jumpTo('cart');
-          }}><span className="drawer-cart-label"><CartIcon className="drawer-cart-icon" /> Your cart</span> <span className="count">{count}</span></a>
+          </details>)}
           {showArchive && <details className="drawer-drop-archive">
             <summary>Taym Machine</summary>
             {pastDropsError ? <p>Could not load previous drops. Reopen the menu to retry.</p>
@@ -143,6 +147,7 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
           </details>}
 
         </nav>
+        {studio.brownout?.enabled!==false&&<Brownout config={studio.brownout??{}}/>}
       </dialog>
     </>
   );

@@ -291,13 +291,13 @@ function StudioSession({signOut}:{signOut:()=>void}){
  </div>
  <MoreDropSettings key={'meme-'+selected.slug} area="meme" studio={studio} save={setStudio} upload={uploadArtwork}/>
  <fieldset className="shelf-option"><legend>Ikakabit &amp; extras</legend>
- <p>Choose Sticker, Button pin, Ikakabit or Add-on as the product type in the rack editor. These appear after the cart qualifies.</p>
+ <p>Choose Sticker, Button pin, Ikakabit or Add-on as the product type in the rack editor. Customers can add these anytime. Checkout requires the minimum below.</p>
  <label>Storefront tab name<input maxLength={36} placeholder="Ikakabit" value={selected.theme['addon-title']??''} onChange={e=>setThemeField('addon-title',e.target.value)}/></label>
  <label>Minimum bracelets in this cart<input form="drop-settings-form" type="number" min="1" max="99" step="1" placeholder="1" value={selected.theme['addon-bracelets']??'1'} onChange={e=>setThemeField('addon-bracelets',e.target.value)}/></label>
  <label>Or minimum spend in pesos (optional)<input form="drop-settings-form" type="number" min="1" max="999999999999999" step="1" placeholder="Bracelets required when blank" value={selected.theme['addon-min']??''} onChange={e=>setThemeField('addon-min',e.target.value)}/></label>
  <label><input type="checkbox" checked={selected.theme['addon-anik']==='required'} onChange={e=>setThemeField('addon-anik',e.target.checked?'required':'standalone')}/> Apply the same requirement to Anik-anik products</label>
  <label><input type="checkbox" checked={selected.theme['addon-suggest']!=='off'} onChange={e=>setThemeField('addon-suggest',e.target.checked?'on':'off')}/> Suggest available extras at checkout, lowest price first</label>
- <small>Only qualifying products count toward the minimum. If the cart falls below it, locked extras are removed.</small>
+ <small>Only qualifying products count toward the minimum. If the cart falls below it, checkout pauses and the extras stay in the cart.</small>
  </fieldset>
  <div className="studio-button-group"><button type="submit" form="drop-settings-form" disabled={busy||!dropDirty}>Save changes</button>
  <button type="button" disabled={busy||!dropHistory.length} onClick={()=>dispatchDrop({type:'undo'})}>Undo last change</button></div></div>
