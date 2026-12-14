@@ -2,19 +2,21 @@
 
 import {useState} from 'react';
 import {colorImageUrl} from '@/lib/colors';
-import {brownoutPresets,brownoutPreset,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
+import {brownoutPresets,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
+import {nightLabels,nightPalette,generatedNight} from '@/lib/night';
 import {ImageFraming} from './image-framing';
 
 export function MoreDropSettings({studio,save,upload,swatches,area,layout,seed="#438bad"}:{
  studio:Studio;save:(value:Studio)=>void;upload:(file:File)=>Promise<string>;
- swatches?:{id:string;label:string}[];area:'palette'|'bato'|'variants'|'meme';layout?:string;seed?:string;
+ swatches?:{id:string;label:string;hex:string}[];area:'palette'|'bato'|'variants'|'meme';layout?:string;seed?:string;
 }) {
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [variant,setVariant]=useState('');
  const expressions=studio.expressions??[];
  const brownout=studio.brownout??{};
- const shade=brownoutPresets[brownout.preset as keyof typeof brownoutPresets]?.shade??brownoutPresets[brownoutPreset(layout)].shade;
+ const night=nightPalette(brownout,layout);
+ const swatch=swatches?.find(item=>item.id===variant)?.hex;
  const mascot=studio.media?.mascot??{};
  const setMascot=(patch:typeof mascot)=>save({...studio,media:{...studio.media,mascot:{...mascot,...patch}}});
  const meme:NonNullable<Studio['memeShelf']>=studio.memeShelf??defaultMemeShelf;
@@ -33,7 +35,7 @@ export function MoreDropSettings({studio,save,upload,swatches,area,layout,seed="
    finally{setBusy(false);}
   }}/></label>;
  }
- return <fieldset disabled={busy} className="studio-group">
+ return <fieldset disabled={busy} className="studio-group studio-settings">
  <p className="studio-upload-status" role="status">{busy?'Uploading…':error}</p>
  {area==='bato'&&<>
  <details open><summary>Bato in About</summary>
@@ -72,26 +74,42 @@ export function MoreDropSettings({studio,save,upload,swatches,area,layout,seed="
  {area==='variants'&&<details open><summary>Variant preview images</summary>
   <label>Variant<select value={variant} onChange={e=>setVariant(e.target.value)}><option value="">Choose a variant</option>{swatches?.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
   {variant&&<>{studio.swatches?.[variant]&&<img src={studio.swatches[variant]} alt="Variant preview" className="studio-art-preview studio-swatch-preview"/>}
-   <label>Preview background shade<input type="color" value={studio.swatchShades?.[variant]||'#e8dcc2'}
+   <div className="star-sample"><span style={{color:swatch,background:studio.swatchShades?.[variant]||'#ffffff'}}>★</span> Product color · {swatch}</div>
+   <label>Preview background shade<input type="color" value={studio.swatchShades?.[variant]||'#ffffff'}
     onChange={e=>save({...studio,swatchShades:{...studio.swatchShades,[variant]:e.target.value}})}/></label>
+   {studio.swatchShades?.[variant]&&<button type="button" onClick={()=>save({...studio,swatchShades:{...studio.swatchShades,[variant]:''}})}>Use theme background</button>}
    {file('Upload preview icon',url=>save({...studio,swatches:{...studio.swatches,[variant]:url}}))}
    <button type="button" onClick={()=>save({...studio,swatches:{...studio.swatches,[variant]:''}})}>Use default icon</button>
   </>}
-  <small>The preview keeps the variant color until you pick a background shade here.</small>
+  <small>The background sits behind the shape. Change its color in Colors & Stock.</small>
  </details>}
  {area==='palette'&&<details open><summary>Brownout Mode · dark palette generator</summary>
   <label><input type="checkbox" checked={brownout.enabled??true} onChange={e=>setBrownout({...brownout,enabled:e.target.checked})}/> Show Brownout toggle</label>
-  <label>Dark palette<select value={brownout.preset??''} onChange={e=>setBrownout({...brownout,preset:e.target.value||undefined,shade:undefined,enabled:true})}>
+  <label>Dark palette<select value={brownout.preset??''} onChange={e=>setBrownout({...brownout,preset:e.target.value||undefined,shade:undefined,tones:undefined})}>
    <option value="">Match storefront theme</option>{Object.entries(brownoutPresets).map(([id,preset])=><option key={id} value={id}>{preset.label}</option>)}
   </select></label>
-  <label>Background shade<input type="color" value={brownout.shade||shade} onChange={e=>setBrownout({...brownout,shade:e.target.value})}/></label>
-  <div style={{background:brownout.shade||shade,color:'white',padding:16,borderRadius:8}}>Night preview · {brownout.shade||shade}</div>
-  <button type="button" onClick={()=>setBrownout({...brownout,enabled:true,shade:'#'+[1,3,5].map(i=>Math.round(parseInt(seed.slice(i,i+2),16)*.2+9).toString(16).padStart(2,'0')).join('')})}>Generate night palette from accent</button>
-  {brownout.shade&&<button type="button" onClick={()=>setBrownout({...brownout,shade:undefined})}>Use palette shade</button>}
+  <div className="night-sample" style={{background:night.background,color:night.ink,borderColor:night['shadow-tone']}}>
+   <strong style={{color:night.accent}}>Night preview</strong>
+   <svg width="70" height="30" viewBox="0 0 70 30" style={{float:'right',background:night.sky,borderRadius:8}} aria-label="Cloud and sky sample">
+    {[24,35,46].map((x,i)=><circle key={x} cx={x} cy={i===1?12:17} r="8" fill="none" stroke={night.clouds} strokeWidth="2"/>)}
+   </svg>
+   <div style={{background:night.surface,borderColor:night['rack-tone']}}>Shelf
+    <span style={{background:night['button-tone'],borderColor:night['detail-tone']}}>Add to cart</span>
+   </div>
+  </div>
+  <div className="theme-editor">{(Object.keys(nightLabels) as Array<keyof typeof nightLabels>).map(key=>
+   <label key={key}>{nightLabels[key]}<input type="color" value={night[key]} onChange={event=>{
+    const color=event.target.value;
+    setBrownout(key==='background'?{...brownout,shade:color}:{...brownout,tones:{...brownout.tones,[key]:color}});
+   }}/></label>)}</div>
+  <div className="studio-button-group">
+   <button type="button" onClick={()=>setBrownout({...brownout,...generatedNight(seed)})}>Generate from accent</button>
+   <button type="button" onClick={()=>setBrownout({...brownout,shade:undefined,tones:undefined})}>Reset night colors</button>
+  </div>
   {file('Upload alternate background',background=>setBrownout({...brownout,background}))}
   {file('Upload alternate Bato',mascot=>setBrownout({...brownout,mascot}))}
   {file('Upload alternate decoration',decoration=>setBrownout({...brownout,decoration}))}
-  <button type="button" onClick={()=>setBrownout({enabled:brownout.enabled,preset:brownout.preset})}>Reset Brownout artwork</button>
+  <button type="button" onClick={()=>setBrownout({...brownout,mascot:undefined,background:undefined,decoration:undefined})}>Reset Brownout artwork</button>
  </details>}
  {area==='bato'&&<details><summary>Community poll and visits</summary>
   <label>Visitor counter label<input value={studio.visitorLabel??''} onChange={e=>save({...studio,visitorLabel:e.target.value})} placeholder="Mga Napadaan"/></label>

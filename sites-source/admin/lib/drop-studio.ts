@@ -28,6 +28,7 @@ export function brownoutPreset(layout?:string) {
 }
 export const defaultMemeShelf = {title:'Mga Ewan',caption:'Hindi binebenta. Employee po.'};
 export type Studio = {
+  featuredRack?:{hidden?:boolean;title?:string;items?:string[];motion?:boolean};
   memeShelf?:ImageFrame & {title?:string;caption?:string;image?:string;alt?:string;hidden?:boolean};
   mascotFrame?:ImageFrame;
   media?:Partial<Record<Slot,Placement>>;
@@ -35,7 +36,7 @@ export type Studio = {
   expressions?: (ImageFrame & {image?:string;message?:string})[];
   swatches?: Record<string,string>;
   swatchShades?: Record<string,string>;
-  brownout?: {enabled?:boolean;preset?:string;background?:string;mascot?:string;decoration?:string;shade?:string};
+  brownout?: {enabled?:boolean;preset?:string;background?:string;mascot?:string;decoration?:string;tones?:Record<string,string>;shade?:string};
   rocks?: {id:string;name:string;bio:string;image?:string}[];
   poll?: {id:string;question:string;options:{id:string;label:string}[]};
   visitorLabel?: string;

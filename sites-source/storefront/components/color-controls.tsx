@@ -11,11 +11,11 @@ import { quantityLimit } from '@/lib/cart';
 import { useRackSession } from './rack-session';
 
 function SwatchShape({shape}: {shape?:ProductColor['shape']}) {
-  if(shape==='crescent') return <svg className="solid-crescent" viewBox="0 0 20 20" aria-hidden="true">
+  if(shape==='crescent') return <svg className="solid-crescent" style={{color:"var(--swatch)"}} viewBox="0 0 20 20" aria-hidden="true">
     <path fill="currentColor" d="M12.4 1.6a8.6 8.6 0 1 0 6 12.7A8.1 8.1 0 0 1 12.4 1.6Z"/>
   </svg>;
   const shapes={star:'10,1 12.6,7 19,7.5 14,12 15.7,18.5 10,15 4.3,18.5 6,12 1,7.5 7.4,7',diamond:'10,1 19,10 10,19 1,10',triangle:'10,1 19,18 1,18',square:'2,2 18,2 18,18 2,18'};
-  return <svg className="solid-crescent" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+  return <svg className="solid-crescent" style={{color:"var(--swatch)"}} viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
    {shape==='circle'?<circle cx="10" cy="10" r="8.5"/>:<polygon points={shapes[shape??'star']}/>}
   </svg>;
 }
@@ -38,7 +38,7 @@ export function ColorChooser({ slug, name, options, color, select }: {
       const count = cart.find(line => line.slug === slug && line.color.slug === option.slug)?.quantity ?? 0;
       const icon=safeMedia(swatches?.[slug+':'+option.slug]);
       return <button type="button" key={option.slug}
-        style={{ '--swatch': hex(swatchShades?.[slug+':'+option.slug])??option.swatch_hex } as CSSProperties}
+        style={{ '--swatch':option.swatch_hex,backgroundColor:hex(swatchShades?.[slug+':'+option.slug]) } as CSSProperties}
         aria-label={[option.name,availability(option),count?count+' in cart':''].filter(Boolean).join(', ')} title={option.name+' · '+availability(option)} aria-pressed={option.slug === color.slug}
         onClick={() => select(option.slug)}>
         {icon?<img className="variant-preview-icon" src={icon} alt=""/>:<SwatchShape shape={option.shape}/>} {count > 0 && <span className="swatch-count" aria-hidden="true">{count}</span>}

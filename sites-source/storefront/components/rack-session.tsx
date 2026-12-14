@@ -1,5 +1,6 @@
 'use client';
-import {BRAND,readStudio,safeMedia} from '@/lib/drop-studio';
+import {nightPalette} from '@/lib/night';
+import {BRAND,brownoutPreset,readStudio,safeMedia} from '@/lib/drop-studio';
 import {themeBackground} from '@/lib/theme-backgrounds';
 
 import {plainStorefrontText} from '@/lib/storefront-link';
@@ -12,6 +13,7 @@ import {visibleCatalog,changeLine,reconcileCart,salePhase,type CartLine,type Sna
 
 type RackPosition = { slug: string; scrollY: number; url: string; focusId?: string };
 type RackSession = {
+  night:boolean; setNight:(value:boolean)=>void;
   catalog: Catalog|null;
   phase: ReturnType<typeof salePhase>;
   cartChanges: string[];
@@ -118,11 +120,35 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('click', bounce, true);
   }, []);
 
+  const [night,setNight]=useState(false);
+  useEffect(()=>{try{setNight(localStorage.getItem('brownout')==='on');}catch{}},[]);
   const appearance=JSON.stringify(catalog?.drop??null);
+  // Apply to the document so drawers, portals and product routes share the same palette.
   useEffect(()=>{
     const drop:Drop|null=JSON.parse(appearance);
     if(!drop)return;
-    for(const [key,value] of Object.entries(drop.theme)) if(/^#[0-9a-f]{6}$/i.test(value)) document.documentElement.style.setProperty('--theme-'+key,value);
+    const root=document.documentElement;
+    const config=readStudio(drop.theme).brownout??{};
+    const colors={...drop.theme};
+    if(night&&config.enabled!==false){
+      Object.assign(colors,nightPalette(config,drop.theme.layout));
+      const image=safeMedia(config.background);
+      root.dataset.brownout=brownoutPreset(config.preset||drop.theme.layout||'aero');
+      if(image)root.style.setProperty('--brownout-art','url('+JSON.stringify(image)+')');
+    }
+    for(const [key,value] of Object.entries(colors)){
+      if(/^#[0-9a-f]{6}$/i.test(value))root.style.setProperty('--theme-'+key,value);
+    }
+    return ()=>{
+      delete root.dataset.brownout;
+      root.style.removeProperty('--brownout-art');
+      for(const key of Object.keys(colors))root.style.removeProperty('--theme-'+key);
+    };
+  },[night,appearance]);
+
+  useEffect(()=>{
+    const drop:Drop|null=JSON.parse(appearance);
+    if(!drop)return;
     const family=drop.heading_font_key==='serif'?'Georgia,serif':drop.heading_font_key==='monospace'?'ui-monospace,monospace':'Arial,sans-serif';
     document.documentElement.style.setProperty('--heading-family',family);
     document.documentElement.style.setProperty('--body-family',drop.body_font_key==='serif'?'Georgia,serif':drop.body_font_key==='monospace'?'ui-monospace,monospace':'Arial,sans-serif');
@@ -160,7 +186,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
       root.style.removeProperty('--arcade-hero');
       active=false;links.forEach(link=>link.remove());faces.forEach(face=>document.fonts.delete(face));
       for(const key of ['heading','body','button','label'])root.style.removeProperty('--'+key+'-family');
-      for(const key of Object.keys(drop.theme))root.style.removeProperty('--theme-'+key);
+
     };
   },[appearance]);
 
@@ -204,7 +230,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
   return (
     <RackSessionContext.Provider value={{
       catalog:catalog?visibleCatalog(catalog,cart):null,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
-      phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
+      night,setNight,phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
       selectColor: (slug, color) => setSelectedColors(current => ({ ...current, [slug]: color })),
     }}>
       {picture && /^https:\/\//i.test(picture) && <img className="faded-drop-background" src={picture} alt="" aria-hidden="true" style={{opacity: Math.min(40, Math.max(5, opacity))/100}}/>}

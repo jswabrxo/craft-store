@@ -1,8 +1,8 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import {safeMedia,brownoutPreset,type Studio} from '@/lib/drop-studio';
-import {hex} from '@/lib/featured';
+import {safeMedia,type Studio} from '@/lib/drop-studio';
+import {useRackSession} from './rack-session';
 import {rpc} from '@/lib/supabase';
 
 function browserId() {
@@ -12,27 +12,9 @@ function browserId() {
   const id=crypto.randomUUID();localStorage.setItem('ano-ba-browser',id);return id;
  } catch { return null; }
 }
-export function Brownout({config,layout}:{config:NonNullable<Studio['brownout']>;layout?:string}) {
- const [active,setActive]=useState(false);
- const preset=config.preset||brownoutPreset(layout||'aero');
- useEffect(()=>{try{setActive(localStorage.getItem('brownout')==='on');}catch{}},[]);
- const image=safeMedia(config.background);
- const shade=hex(config.shade);
+export function Brownout({config}:{config:NonNullable<Studio['brownout']>}) {
+ const {night:active,setNight:setActive}=useRackSession();
  const decoration=safeMedia(config.decoration);
- useEffect(()=>{
-  if(!active)return;
-  const root=document.documentElement;
-  root.dataset.brownout=preset;
-  if(shade)root.style.setProperty('--brownout-shade',shade);
-   root.toggleAttribute('data-custom-night',!!shade);
-  if(image)root.style.setProperty('--brownout-art','url('+JSON.stringify(image)+')');
-  return()=>{
-   delete root.dataset.brownout;
-   root.removeAttribute('data-custom-night');
-   root.style.removeProperty('--brownout-shade');
-   root.style.removeProperty('--brownout-art');
-  };
- },[active,preset,shade,image]);
  return <div className="brownout-control">
   <button type="button" className="browse" aria-pressed={active} onClick={()=>{
    const next=!active;setActive(next);

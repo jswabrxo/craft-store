@@ -372,14 +372,9 @@ main[data-scene=fiesta] .drop-hero[data-illustrated=false]::before {
  background:repeating-linear-gradient(90deg,#dc3d58 0 24px,#ffbe37 24px 48px,#008e83 48px 72px);
  mask:conic-gradient(from 135deg at top,#000 90deg,transparent 0) 0 0/24px 12px repeat-x;
 }
-html[data-store-theme][data-brownout] { background:var(--brownout-art,none) center/cover fixed no-repeat,var(--brownout-shade,var(--brownout-canvas)); }
-html[data-brownout][data-custom-night] main {
- --theme-background:var(--brownout-shade);
- --theme-surface:color-mix(in srgb,var(--brownout-shade),white 7%);
- --theme-rack-tone:color-mix(in srgb,var(--brownout-shade),white 12%);
- --theme-button-tone:color-mix(in srgb,var(--brownout-shade),white 18%);
- --theme-accent:color-mix(in srgb,var(--brownout-shade),white 78%);
- --theme-ink:white;
+html[data-store-theme][data-brownout] {
+ color-scheme:dark;
+ background:var(--brownout-art,linear-gradient(160deg,var(--theme-sky),transparent 42%)) center/cover fixed no-repeat,var(--theme-background);
 }
 html[data-brownout] main[data-scene] :is(#collection,.topbar,.about-panel,#collection .nameplate,#collection .image-box,#collection .rack-heading,#collection .drop-shelf>h3,.profile-strip,#collection .rack-post,.drop-hero,.drop-status,.drop-sign) {
  background:var(--theme-surface); color:var(--theme-ink);text-shadow:none;
@@ -388,3 +383,96 @@ html[data-brownout] main[data-scene] :is(#collection .rack-heading h2,#collectio
 html[data-brownout] main[data-scene] :is(#rack-menu-trigger,.browse,.topbar>a,.count,.shop-chime,#collection .save-button,#collection .quantity button,.brownout-control button) {
  background:var(--theme-button-tone);color:var(--theme-ink);text-shadow:none;
 }
+
+/* Shared shop controls, with the shape and type of each individual scene. */
+main[data-scene] #drop-links :is(.browse,button.browse,.about-link),
+main[data-scene] :is(.brownout-control,.community-options) .browse,
+html[data-store-theme] main[data-scene] :is(.pick-header,.product-social,.featured-stage)>button,
+html[data-store-theme] main[data-scene] .pick-arrows button {
+ display:inline-flex;align-items:center;justify-content:center;gap:.35rem;margin:0;min-height:36px;
+ padding:.38rem .7rem;border:1px solid var(--theme-shadow-tone,var(--theme-accent));
+ background:linear-gradient(var(--theme-surface),var(--theme-button-tone,var(--theme-background)));
+ color:var(--theme-ink);text-decoration:none;text-shadow:none;box-shadow:0 2px 0 color-mix(in srgb,var(--theme-shadow-tone,var(--theme-accent)) 55%,transparent);
+ border-radius:var(--shop-radius,12px);font:650 .82rem/1.3 var(--button-family,system-ui);cursor:pointer;
+}
+main[data-scene] :is(.brownout-control,.drop-community) {margin-block:.8rem}
+main[data-scene] :is(.community-options,.product-social,.pick-arrows,.pick-header) {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;justify-content:center}
+main[data-scene] .product-social {margin:.55rem 0}
+.product-social :is(input,small) {width:100%;min-width:0;text-align:center}
+main[data-scene] :is(.pick-rack,.product-social) button[aria-pressed=true] {background:var(--theme-ink)!important;color:var(--theme-surface)!important}
+main[data-scene] .featured-stage>button,main[data-scene] .pick-arrows button {font-size:1.3rem!important;min-width:34px;padding:.1rem .5rem!important}
+main[data-scene] .featured-card {padding-inline:.45rem}
+main[data-scene] .pick-rack {min-width:0;margin:1rem 0;padding:.95rem;border-radius:var(--shop-radius,18px);background:var(--theme-surface);color:var(--theme-ink);border:1px solid var(--theme-shadow-tone,var(--theme-accent))}
+.pick-header h2 {margin:0 auto 0 0;font:700 1.05rem/1.2 var(--heading-family,system-ui);overflow-wrap:anywhere}
+.pick-strip {display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:12px;padding:1rem .25rem .55rem;scrollbar-width:thin;scrollbar-color:var(--theme-shadow-tone,var(--theme-accent)) transparent}
+.pick-strip>a {flex:1 0 clamp(116px,25vw,148px);max-width:180px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:.36rem;padding:.55rem;color:var(--theme-ink);border-radius:var(--shop-radius,12px);background:var(--theme-rack-tone,var(--theme-background));border:1px solid var(--theme-shadow-tone,var(--theme-accent));text-align:center;font-size:.83rem;line-height:1.25;overflow-wrap:anywhere;text-decoration:none}
+.pick-photo {display:grid;place-items:center;width:100%;height:94px;background:color-mix(in srgb,var(--pick) 14%,var(--theme-surface));border-radius:inherit;overflow:hidden}
+.pick-photo img {width:100%;height:100%;min-height:0;object-fit:contain}
+.pick-photo span {font-size:2.6rem;color:var(--pick)}
+.pick-strip small {margin-top:auto;font:600 .8rem var(--label-family,system-ui)}
+.pick-strip a:is(:hover,:focus-visible) {outline:2px solid var(--theme-hover-tone,var(--theme-accent));outline-offset:1px}
+main[data-scene=aero] .pick-photo {border-radius:50%;box-shadow:inset 0 3px 6px color-mix(in srgb,var(--theme-clouds,white) 70%,transparent),inset 0 -6px 10px var(--theme-sky)}
+main[data-scene=profile] {--shop-radius:4px}
+main[data-scene=profile] .pick-header {padding:.5rem;background:var(--theme-rack-tone);border-bottom:1px dashed var(--theme-detail-tone,var(--theme-ink))}
+main[data-scene=profile] .pick-photo {border:3px double var(--theme-shadow-tone,var(--theme-accent))}
+main[data-scene="8bit"] {--shop-radius:0px}
+main[data-scene="8bit"] .pick-strip>a {border:2px solid;box-shadow:3px 3px var(--theme-shadow-tone);font-family:var(--label-family,monospace)}
+main[data-scene="8bit"] .pick-strip>a:is(:hover,:focus-visible) {transform:translateY(-4px)}
+main[data-scene=professional] {--shop-radius:3px}
+main[data-scene=professional] .pick-strip {counter-reset:entry}
+main[data-scene=professional] .pick-strip>a::before {counter-increment:entry;content:counter(entry,decimal-leading-zero);align-self:start;font:600 .75rem monospace}
+main[data-scene=lost-found] .pick-strip>a {border-radius:2px;transform:rotate(-2deg);padding-bottom:1rem;box-shadow:1px 3px 4px #0002}
+main[data-scene=lost-found] .pick-strip>a:nth-child(even) {transform:rotate(2deg)}
+main[data-scene=fiesta] .pick-strip>a {border-top:5px solid var(--pick);border-radius:48% 48% 10px 10px}
+main[data-scene=fiesta] .pick-photo {border-radius:50%;border:3px dotted var(--theme-detail-tone,var(--theme-accent))}
+main[data-scene=sari-sari] {--shop-radius:5px}
+main[data-scene=sari-sari] .pick-strip {margin-top:1.2rem;border-top:3px solid var(--theme-detail-tone,var(--theme-ink));padding-top:.65rem}
+main[data-scene=sari-sari] .pick-strip>a {position:relative;transform-origin:50% -10px;background:linear-gradient(112deg,transparent 35%,#fff2 42%,transparent 48%),color-mix(in srgb,var(--pick) 18%,var(--theme-surface));border-block:6px double var(--theme-shadow-tone,var(--theme-accent))}
+main[data-scene=sari-sari] .pick-strip>a::before {content:'';position:absolute;top:-17px;width:8px;height:20px;border-radius:2px;background:var(--theme-detail-tone,var(--theme-accent));transform:rotate(6deg)}
+@media(prefers-reduced-motion:no-preference){
+ main[data-scene=sari-sari] [data-paused=false] .pick-strip>a {animation:packet-sway 3.2s ease-in-out infinite alternate}
+ main[data-scene=sari-sari] [data-paused=false] .pick-strip:is(:hover,:focus-within)>a {animation-play-state:paused}
+}
+@keyframes packet-sway {from{rotate:-1.6deg}to{rotate:1.6deg}}
+@media(prefers-reduced-motion:reduce){html[data-store-theme] main[data-scene] .pick-header>.motion-switch {display:none}}
+@media(max-width:480px){main[data-scene] .pick-rack {padding:.7rem}.pick-header h2 {font-size:.95rem}}
+html[data-brownout] .cloud-sky {opacity:.52}
+html[data-brownout] .faded-drop-background {display:none}
+html[data-brownout] body {color:var(--theme-ink)}
+html[data-brownout][data-store-theme] :is(main,.product-dock,.cart-shell,.rack-drawer) :is(.color-chooser button,.cart-controls button,.drawer-close,.drawer-shelf a,.cart-line button,.checkout-actions button,.store-form button,.lens-toggle,.product-dock-checkout,.back-to-rack,.restock-disclosure summary,.rack-menu-trigger,.shop-chime,.topbar>a) {
+ background-color:var(--theme-button-tone);background-image:none;color:var(--theme-ink);border-color:var(--theme-shadow-tone);box-shadow:none;text-shadow:none
+}
+html[data-store-theme] main .color-chooser button svg.solid-crescent {fill:var(--swatch);filter:drop-shadow(0 1px 1px #0005)}
+html[data-store-theme] main .color-chooser button[aria-pressed=true] {outline:2px solid var(--theme-ink);outline-offset:1px}
+html[data-brownout][data-store-theme] :is(.cart-shell,.rack-drawer,.product-dock,.tray,.checkout-panel,.product-page .image-box,.store-form input,.store-form select,.store-form textarea,.featured-carousel,.product-page .nameplate,.profile-wall,.profile-post,.drop-poll,.product-page .matching-card) {
+ background-color:var(--theme-surface)!important;color:var(--theme-ink);border-color:var(--theme-shadow-tone);text-shadow:none;
+}
+html[data-brownout][data-store-theme] main[data-scene] :is(.pick-rack,#collection .drop-shelf,.meme-shelf figure,.profile-product-frame,.shelf-edge) {background-color:var(--theme-rack-tone);color:var(--theme-ink);border-color:var(--theme-shadow-tone)}
+html[data-brownout][data-store-theme] main[data-scene] :is(.rack-heading span,.color-caption,.intro,.sample,.nameplate span,.drop-brand,.drop-shelf>h3,.profile-strip a,.pick-rack a,.product-social,.profile-product-frame,.about-panel h2,.tray-note,.eyebrow) {color:var(--theme-ink);text-shadow:none}
+html[data-brownout] .featured-pagination {--featured-dot:var(--theme-shadow-tone);--featured-active-dot:var(--theme-accent)}
+html[data-brownout] :is(button,a):focus-visible {outline-color:var(--theme-hover-tone)}
+/* Keep hero copy clear of the legacy white halo. */
+html[data-store-theme] .hero.drop-hero::before,html[data-store-theme] .hero.drop-hero::after {display:none}
+html[data-brownout] main[data-scene] #collection :is(.image-box,.nameplate,.rack-post,.stock-badge span,.object-id) {
+ box-shadow:0 1px 3px #0003;border-color:var(--theme-shadow-tone);background-color:var(--theme-surface);color:var(--theme-ink);text-shadow:none
+}
+html[data-store-theme=profile][data-brownout] {
+ --profile-control:linear-gradient(var(--theme-button-tone),var(--theme-rack-tone));
+ --profile-bar:linear-gradient(var(--theme-rack-tone),var(--theme-surface));
+}
+html[data-store-theme=profile] main[data-scene=profile] :is(.pick-header,.product-social,.featured-stage,.community-options) button:not([aria-pressed=true]) {
+ background:var(--profile-control);color:var(--theme-ink);border-color:var(--theme-shadow-tone);text-shadow:none
+}
+html[data-brownout][data-store-theme=profile] main:not(.admin-page) :is(button,.back-to-rack,.product-dock-checkout):not(:active,[aria-pressed=true]) {background-image:none;background-color:var(--theme-button-tone);color:var(--theme-ink)}
+html[data-brownout] main[data-scene] :is(.profile-comments li,.profile-post header,.profile-post footer,.profile-wall input,.profile-wall textarea,.closed-drop-notice,.closed-drop-notice .browse) {
+ background:var(--theme-surface);color:var(--theme-ink);border-color:var(--theme-shadow-tone)
+}
+html[data-brownout] main[data-scene] .profile-post :is(p,h2,small,button,span) {color:var(--theme-ink)}
+html[data-brownout] main[data-scene] .tindahan-awning {background:repeating-linear-gradient(90deg,var(--theme-rack-tone) 0 24px,var(--theme-shadow-tone) 24px 48px)}
+html[data-brownout] main[data-scene] .tindahan-awning i {background:var(--theme-button-tone);border-color:var(--theme-detail-tone);color:var(--theme-ink)}
+main[data-scene] .pick-strip>a[data-drawn=true] {outline:3px solid var(--theme-accent);outline-offset:1px}
+main[data-scene] .pick-strip[data-list=true] {display:grid}
+main[data-scene] .pick-strip[data-list=true]>a {max-width:none;flex-direction:row;gap:.8rem;text-align:left}
+.pick-strip[data-list=true] .pick-photo {width:48px;height:48px;flex:none}
+.pick-strip[data-list=true] small {margin:auto 0 auto auto}
+.pick-strip .pick-note {margin:auto;padding:.4rem;overflow-wrap:anywhere}

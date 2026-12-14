@@ -1,6 +1,7 @@
 'use client';
 import {BRAND,readStudio,shapes,safeMedia,imageFrame,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
 import {Brownout,DropCommunity} from './drop-community';
+import {FeaturedRack,ProductSocial} from './featured-rack';
 import {FeaturedCarousel} from './featured-carousel';
 import {featuredSettings} from '@/lib/featured';
 import {DropMedia,DropResidents,Bato} from './drop-decor';
@@ -45,6 +46,18 @@ export default function Rack() {
   const banner=!cover?.hidden&&!['x','y','mobileX','mobileY','size','rotation','opacity','layer','message','link'].some(k=>cover&&k in cover)?safeMedia(cover?.image):undefined;
   const sari = drop?.theme.layout === "sari-sari";
   const retro=drop?.theme.layout === "profile";
+  const [likes,setLikes]=useState<string[]>([]);
+  useEffect(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem('liked-products')||'[]');
+      if(Array.isArray(saved))setLikes(saved.filter(x=>typeof x==='string'));
+    }catch{}
+  },[]);
+  function like(id:string){
+    const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];
+    setLikes(next);
+    try{localStorage.setItem('liked-products',JSON.stringify(next));}catch{}
+  }
   const [compactTitle, setCompactTitle] = useState(false);
   const cartDialog = useRef<HTMLDialogElement>(null);
   const cartTrigger = useRef<HTMLElement | null>(null);
@@ -212,10 +225,11 @@ export default function Rack() {
         {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
       </div>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
-      {studio.brownout?.enabled!==false&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout??{}} layout={drop?.theme.layout}/>}
+      {studio.brownout?.enabled!==false&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout??{}}/>}
       <DropResidents key={drop?.slug} studio={studio}/>
     </header>
     {featured.placement==='before-shelves'&&carousel}
+    <FeaturedRack key={drop?.slug} likes={likes}/>
     <div className="rack" id="collection" tabIndex={-1}>
       <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
       <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
@@ -224,7 +238,7 @@ export default function Rack() {
         {studio.pictureShelves?.[number]?.enabled&&safeMedia(studio.pictureShelves[number].image)?
           <img src={studio.pictureShelves[number].image} alt={studio.pictureShelves[number].alt||title} className="picture-shelf"/>:
         <div className="grid grid-cols-2 gap-3 sm:gap-6">
-          {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item}/>)}
+          {(items as import('@/lib/catalog').Product[]).map(item => <RackCard key={item.slug} item={item} liked={likes.includes(item.slug)} toggle={()=>like(item.slug)}/>)}
         </div>}
         <div className="shelf-edge" aria-hidden="true" />
       </section>)}
@@ -331,7 +345,7 @@ function profileImage(value?: string) {
   return path && /^(https:\/\/|\/(?!\/))/.test(path) ? path : '/images/profile-brand.webp';
 }
 
-function RackCard({ item }: { item: import('@/lib/catalog').Product }) {
+function RackCard({ item,liked,toggle }: { liked:boolean;toggle:()=>void; item: import('@/lib/catalog').Product }) {
   const { options, color, select } = useProductColor(item.slug);
   const { position: positionRef, catalog } = useRackSession();
   const retro = catalog?.drop.theme.layout === "profile";
@@ -382,6 +396,7 @@ function RackCard({ item }: { item: import('@/lib/catalog').Product }) {
     </div>
     </div>
     {!retro && nameplate}
+    {retro&&<ProductSocial name={item.name} href={href} liked={liked} toggle={toggle}/>}
     <CartControls slug={item.slug} name={item.name} color={color} />
   </article>;
 }

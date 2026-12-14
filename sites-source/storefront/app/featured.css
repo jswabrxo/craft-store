@@ -34,34 +34,10 @@
 @keyframes featured-slide { from {opacity:.5;translate:.45rem 0} }
 .variant-preview-icon { display:block;width:1.3rem;height:1.3rem;object-fit:contain; }
 .bato-brownout { display:none; }
-html[data-brownout] {
- color-scheme:dark;
- --brownout-canvas:#191621;
- background:var(--brownout-art,none) center / cover fixed no-repeat,var(--brownout-shade,var(--brownout-canvas));
-}
-html[data-brownout="aero"] { --brownout-canvas:#102334; }
-html[data-brownout="professional"] { --brownout-canvas:#181d25; }
-html[data-brownout="profile"] { --brownout-canvas:#24172d; }
-html[data-brownout="sari-sari"] { --brownout-canvas:#251a11; }
-html[data-brownout="fiesta"] { --brownout-canvas:#2d1721; }
-html[data-brownout="arcade"] { --brownout-canvas:#111521; }
-html[data-brownout="lost-found"] { --brownout-canvas:#222418; }
-html[data-brownout] main {
- --theme-ink:#fff1d6;--theme-surface:#28232c;--theme-background:#191621;--theme-button-tone:#393145;
- --theme-rack-tone:#342a3d;--theme-accent:#e9b867;--theme-shadow-tone:#ad7b40;
-}
-html[data-brownout="arcade"] main { --theme-background:#111521;--theme-rack-tone:#202742;--theme-accent:#8ee6b0;--theme-shadow-tone:#579679; }
 html[data-brownout] .bato-brownout { display:inline-block; }
 html[data-brownout] .bato-day { display:none; }
 .brownout-decoration { width:min(180px,52%);max-height:130px;object-fit:contain; }
 .community-options { display:flex;flex-wrap:wrap;gap:.5rem; }
-html[data-brownout="aero"] main { --theme-background:#102334;--theme-surface:#1a3347;--theme-rack-tone:#1e3a50;--theme-button-tone:#24485d;--theme-accent:#9ddff1;--theme-shadow-tone:#497e99; }
-html[data-brownout="professional"] main { --theme-background:#181d25;--theme-surface:#242c37;--theme-rack-tone:#303848;--theme-accent:#b6cae8;--theme-shadow-tone:#6d809c; }
-html[data-brownout="profile"] main { --theme-background:#24172d;--theme-surface:#33213d;--theme-rack-tone:#402849;--theme-button-tone:#523359;--theme-accent:#ffc4eb;--theme-shadow-tone:#a370a4; }
-html[data-brownout="sari-sari"] main { --theme-background:#251a11;--theme-surface:#352719;--theme-rack-tone:#422d1b;--theme-button-tone:#513821;--theme-accent:#ffd788;--theme-shadow-tone:#a57444; }
-html[data-brownout="fiesta"] main { --theme-background:#2d1721;--theme-surface:#442333;--theme-rack-tone:#512838;--theme-button-tone:#622e43;--theme-accent:#ffb8a3;--theme-shadow-tone:#ae6978; }
-html[data-brownout="lost-found"] main { --theme-background:#222418;--theme-surface:#303224;--theme-rack-tone:#3a3c29;--theme-button-tone:#47492f;--theme-accent:#e4d395;--theme-shadow-tone:#85845b; }
-
 .about-bato {
  display:grid; justify-items:center; gap:.65rem; margin:1.25rem auto;
  padding:clamp(.65rem,3vw,1.4rem); color:var(--theme-ink);

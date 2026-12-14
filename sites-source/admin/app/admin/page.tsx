@@ -1,6 +1,7 @@
 'use client';
 
 import { MoreDropSettings } from '@/components/more-drop-settings';
+import {FeaturedRackEditor} from '@/components/featured-rack-editor';
 import { FeaturedEditor } from '@/components/featured-editor';
 import { DropStudioEditor } from '@/components/drop-studio-editor';
 import { BRAND, readStudio, safeMedia, type Studio } from '@/lib/drop-studio';
@@ -69,6 +70,8 @@ function StudioSession({signOut}:{signOut:()=>void}){
  const [token,setToken]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[drops,setDrops]=useState<Drop[]>([]),[products,setProducts]=useState<ProductRow[]>([]),[colors,setColors]=useState<VariantRow[]>([]),[query,setQuery]=useState('');
  const [workspace,setWorkspace]=useState('rack');
  const [dropPanel,setDropPanel]=useState('content');
+ const [studioMode,setStudioMode]=useState('system');
+ useEffect(()=>{try{setStudioMode(localStorage.getItem('studio-mode')||'system');}catch{}},[]);
  const [appearance,setAppearance]=useState('palette');
  const [activeOrder,setActiveOrder]=useState<string|null>(null);
  const [orderPanel,setOrderPanel]=useState('queue');
@@ -224,7 +227,10 @@ function StudioSession({signOut}:{signOut:()=>void}){
  {p.status==='draft'&&<button type="button" className="admin-action danger" disabled={busy} onClick={()=>setRemoveColor(removeColor===c.slug?'':c.slug)}>Remove draft color</button>}
  {p.status==='draft'&&removeColor===c.slug&&<div><p>Remove {c.name} from this draft?</p><button type="button" disabled={busy} onClick={()=>void action(async()=>{await writeOne('product_colors',variantVersion(c),token);setRemoveColor('');await load();setMessage('Color removed.');})}>Confirm removal</button></div>}
  </form>)}</article>)}</details>;
- return <main className="admin-page"><header><Link className="admin-action admin-link-button" href={storefrontOrigin}>Open storefront</Link><p className="eyebrow">{BRAND} / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" disabled={busy} onClick={()=>{
+ return <main className="admin-page" data-mode={studioMode}><header>
+ <label className="studio-mode">Admin theme<select value={studioMode} onChange={e=>{
+   setStudioMode(e.target.value);try{localStorage.setItem('studio-mode',e.target.value);}catch{}
+ }}><option value="system">Device</option><option value="light">Light</option><option value="night">Dark</option></select></label><Link className="admin-action admin-link-button" href={storefrontOrigin}>Open storefront</Link><p className="eyebrow">{BRAND} / STUDIO</p><h1>Store control room</h1><p>Drops, colors and orders in one place.</p>{token&&<button className="admin-action" disabled={busy} onClick={()=>{
    if(dropDirty&&!window.confirm('Discard unsaved drop settings and sign out?'))return;
    void api('/auth/v1/logout',{method:'POST'},token).catch(()=>{});
    signOut();
@@ -255,26 +261,38 @@ function StudioSession({signOut}:{signOut:()=>void}){
  <label>Maximum units per variant per order<input form="drop-settings-form" type="number" min="1" max="20" value={selected.theme['low-stock-limit']??''} onChange={event=>setThemeField('low-stock-limit',event.target.value)} placeholder="2"/></label>
  <small>Set both values to enable the rule. A variant limit overrides its product limit, which overrides this drop rule.</small>
  </fieldset></details>
-}{selected&&<RackEditor key={selected.slug} drop={selected.slug} shelves={shelves.filter(h=>h.drop_slug===selected.slug).sort((a,b)=>(a.rack_rank??a.display_order)-(b.rack_rank??b.display_order)||a.display_order-b.display_order)} products={products.filter(p=>p.drop_slug===selected.slug) as React.ComponentProps<typeof RackEditor>['products']} colors={colors as React.ComponentProps<typeof RackEditor>['colors']} selected={editing} select={slug=>{setEditing(slug);setVariantSlug('');setRemoveColor('');setTab('Details');}} token={token} reload={load} productEditor={productEditor}
- shelfIcons={studio.shapes} setShelfIcon={(code,icon)=>updateStudio(value=>({...value,shapes:{...value.shapes,[code]:icon}}))}/>}{selected&&<details className="studio-card"><summary>Picture shelves, memes &amp; add-ons</summary>
- <p>Use Save changes above. A picture replaces that shelf’s products until you switch it back.</p>
+}{selected&&<FeaturedRackEditor key={'picks-'+selected.slug} config={studio.featuredRack} layout={selected.theme.layout}
+  products={products.filter(p=>p.drop_slug===selected.slug&&p.status==='published'&&!studio.pictureShelves?.[p.shelf_code]?.enabled)}
+  colors={colors} disabled={busy||!dropDirty} save={featuredRack=>updateStudio(s=>({...s,featuredRack}))}/>}
+ {selected&&<RackEditor key={selected.slug} drop={selected.slug} shelves={shelves.filter(h=>h.drop_slug===selected.slug).sort((a,b)=>(a.rack_rank??a.display_order)-(b.rack_rank??b.display_order)||a.display_order-b.display_order)} products={products.filter(p=>p.drop_slug===selected.slug) as React.ComponentProps<typeof RackEditor>['products']} colors={colors as React.ComponentProps<typeof RackEditor>['colors']} selected={editing} select={slug=>{setEditing(slug);setVariantSlug('');setRemoveColor('');setTab('Details');}} token={token} reload={load} productEditor={productEditor}
+ shelfIcons={studio.shapes} setShelfIcon={(code,icon)=>updateStudio(value=>({...value,shapes:{...value.shapes,[code]:icon}}))}/>}{selected&&<details className="studio-card shelf-settings"><summary>Picture shelves, memes &amp; add-ons</summary>
+ <div className="store-form shelf-form">
+ <p>Upload a picture to replace the products on one shelf. Switch back anytime.</p>
+ <div className="shelf-options">
  {shelves.filter(h=>h.drop_slug===selected.slug).map(h=>{
   const id=h.shelf_code, pic=studio.pictureShelves?.[id];
   const change=(patch:Partial<NonNullable<typeof pic>>)=>updateStudio(v=>({...v,pictureShelves:{...v.pictureShelves,[id]:{image:'',alt:'',enabled:false,...v.pictureShelves?.[id],...patch}}}));
-  return <fieldset key={id}><legend>{h.title}</legend>
-   <label>Upload shelf picture<input type="file" accept="image/png,image/webp,image/jpeg,image/gif" disabled={busy} onChange={e=>{
+  return <fieldset className="shelf-option" key={id}><legend>{h.title}</legend>
+   <div className="shelf-switch" role="group" aria-label={h.title}>
+    <button type="button" aria-pressed={!pic?.enabled} onClick={()=>change({enabled:false})}>Products</button>
+    <button type="button" aria-pressed={!!pic?.enabled} disabled={!pic?.image} onClick={()=>change({enabled:true})}>Picture only</button>
+   </div>
+   <label>{pic?.image?"Replace picture":"Upload picture"}<input type="file" accept="image/png,image/webp,image/jpeg,image/gif" disabled={busy} onChange={e=>{
     const file=e.target.files?.[0];e.target.value='';if(file)void action(async()=>change({image:colorImageUrl(await uploadRackPhoto(file,token)),enabled:true}));
    }}/></label>
    {pic?.image&&<><img className="studio-art-preview" src={pic.image} alt={pic.alt||h.title}/>
    <label>Image description<input value={pic.alt} onChange={e=>change({alt:e.target.value})}/></label>
-   <label><input type="checkbox" checked={pic.enabled} onChange={e=>change({enabled:e.target.checked})}/> Picture only</label></>}
+   <button type="button" onClick={()=>change({image:'',alt:'',enabled:false})}>Remove picture</button></>}
   </fieldset>
  })}
+ </div>
  <MoreDropSettings key={'meme-'+selected.slug} area="meme" studio={studio} save={setStudio} upload={uploadArtwork}/>
- <fieldset><legend>Stickers, button pins &amp; add-ons</legend>
+ <fieldset className="shelf-option"><legend>Stickers, button pins &amp; add-ons</legend>
  <p>Requires a bracelet in the same cart. Anik-aniks are standalone. Use Add-on for other gated items.</p>
  <label>Optional alternative minimum in pesos<input form="drop-settings-form" type="number" min="1" step="1" placeholder="Blank requires a bracelet" value={selected.theme['addon-min']??''} onChange={e=>setThemeField('addon-min',e.target.value)}/></label>
  <small>Only regular products count toward this minimum.</small></fieldset>
+ <div className="studio-button-group"><button type="submit" form="drop-settings-form" disabled={busy||!dropDirty}>Save changes</button>
+ <button type="button" disabled={busy||!dropHistory.length} onClick={()=>dispatchDrop({type:'undo'})}>Undo last change</button></div></div>
  </details>}</section>
 
  <section id="orders"  className="admin-panel" hidden={workspace!=='orders'}><h2>Orders</h2><p>Match each reported transfer against your receiving account before marking it verified.</p><nav className="studio-subnav" aria-label="Orders sections">{[['queue','Order queue'],['support','Support inbox'],['settings','Alerts & samples']].map(([id,label])=><button key={id} type="button" aria-pressed={orderPanel===id} onClick={()=>setOrderPanel(id)}>{label}</button>)}</nav>
@@ -490,7 +508,7 @@ function StudioSession({signOut}:{signOut:()=>void}){
  </div>
  <div hidden={dropPanel!=='appearance'||appearance!=='variants'}>
   <MoreDropSettings key={'variants-'+selected.slug} area="variants" studio={studio} save={setStudio} upload={uploadArtwork}
-   swatches={colors.flatMap(color=>{const product=products.find(item=>item.slug===color.product_slug&&item.drop_slug===selected.slug);return product?[{id:product.slug+':'+color.slug,label:product.name+' · '+color.name}]:[];})}/>
+   swatches={colors.flatMap(color=>{const product=products.find(item=>item.slug===color.product_slug&&item.drop_slug===selected.slug);return product?[{id:product.slug+':'+color.slug,hex:color.swatch_hex,label:product.name+' · '+color.name}]:[];})}/>
  </div>
  {(['art','content'] as const).map(area=><details key={area} className="studio-card" hidden={area==='art'?dropPanel!=='appearance'||appearance!=='art':dropPanel!=='content'}>
   <summary>{area==='art'?'Artwork placement':'Signs, labels & shop status'}</summary>
@@ -512,7 +530,7 @@ function StudioSession({signOut}:{signOut:()=>void}){
    const target=readStudio(selected.theme);
    const decor = Object.fromEntries(Object.entries(appearance).filter(([key])=>
     ['media','library','expressions','mascotFrame','memeShelf','brownout','swatches','swatchShades'].includes(key)));
-   const keys=Object.keys(source.theme).filter(key=>key==='layout'||key.startsWith('background-')||key.endsWith('-google-font')||['background','surface','accent','ink','sky','button-tone','rack-tone','shadow-tone','hover-tone'].includes(key));
+   const keys=Object.keys(source.theme).filter(key=>key==='layout'||key.startsWith('background-')||key.endsWith('-google-font')||['background','surface','accent','ink','sky','button-tone','rack-tone','shadow-tone','hover-tone','detail-tone','clouds'].includes(key));
    const palette=Object.fromEntries(keys.map(key=>[key,source.theme[key]]));
    setSelected({...selected,theme:{...selected.theme,...palette,'theme-banner':source.theme['theme-banner']??'auto',layout:palette.layout==='last-trip'?'aero':palette.layout??'aero','drop-studio':JSON.stringify({...target,...decor})}});
   }}><option value="">Choose a drop</option>{drops.filter(drop=>drop.slug!==selected.slug).map(drop=><option key={drop.slug} value={drop.slug}>{drop.title}</option>)}</select></label>
@@ -598,7 +616,7 @@ function StudioSession({signOut}:{signOut:()=>void}){
  </div></details><details open hidden={dropPanel!=='appearance'||appearance!=='palette'}><summary>Palette & fonts</summary><div className="studio-group">{field('heading_font_path','Custom title font URL (optional)')}{field('body_font_path','Custom body font URL (optional)')}
  <PaletteMixer key={selected.slug+':'+(selected.theme.layout??'aero')} layout={selected.theme.layout} apply={palette=>setSelected({...selected,theme:{...selected.theme,...palette}})}/>
  <MoreDropSettings key={'palette-'+selected.slug} area="palette" seed={selected.theme.accent} layout={selected.theme.layout} studio={studio} save={setStudio} upload={uploadArtwork}/>
- <div className="theme-editor">{['background','surface','accent','ink','sky',...Object.keys(secondaryTones)].map(k=><label key={k}>{secondaryTones[k as keyof typeof secondaryTones]??k}<input type="color" value={selected.theme[k]??selected.theme[['shadow-tone','hover-tone','detail-tone'].includes(k)?'accent':'background']??'#ffffff'} onChange={e=>setSelected({...selected,theme:{...selected.theme,[k]:e.target.value}})}/></label>)}</div>
+ <div className="theme-editor">{['background','surface','accent','ink','sky','clouds',...Object.keys(secondaryTones)].map(k=><label key={k}>{secondaryTones[k as keyof typeof secondaryTones]??k}<input type="color" value={selected.theme[k]??(k==='clouds'?'#ffffff':undefined)??selected.theme[['shadow-tone','hover-tone','detail-tone'].includes(k)?'accent':'background']??'#ffffff'} onChange={e=>setSelected({...selected,theme:{...selected.theme,[k]:e.target.value}})}/></label>)}</div>
  <fieldset className="font-settings"><legend>Decoration fonts</legend>
  {fontSuggestions.map(({role,name,vibe})=>{
   const key=role+'-google-font';const value=selected.theme[key]??'';
