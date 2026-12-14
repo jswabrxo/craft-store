@@ -1,4 +1,6 @@
 'use client';
+import {Brownout} from './drop-community';
+import {onExtrasTab} from '@/lib/cart';
 import {readStudio,shapes} from '@/lib/drop-studio';
 
 import { CartIcon } from './cart-icon';
@@ -34,8 +36,8 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
   }, [open, showArchive]);
   const [closing, setClosing] = useState(false);
   const router = useRouter();
-  const products=catalog?.products??[];
-  const shelves=(catalog?.shelves??[]).map(s=>({id:"shelf-"+s.shelf_code,label:s.title, products:products.filter(item=>item.shelf===s.shelf_code)}));
+  const products=(catalog?.products??[]).filter(p=>!onExtrasTab(p));
+  const shelves=(catalog?.shelves??[]).map(s=>({id:"shelf-"+s.shelf_code,label:s.title, products:products.filter(item=>item.shelf===s.shelf_code)})).filter(s=>s.products.length||studio.pictureShelves?.[s.id.slice(6)]?.enabled);
 
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -109,7 +111,9 @@ export default function RackMenu({ onSectionNavigate }: { onSectionNavigate: (id
           <h2 id="rack-menu-title">Rack menu</h2>
           <button type="button" className="drawer-close" onClick={() => closeMenu()}><span aria-hidden="true">×</span> Close</button>
         </div>
+        {studio.brownout?.enabled!==false&&<Brownout config={studio.brownout??{}}/>}
         <nav aria-label="Rack navigation">
+          <button type="button" className="extra-action" onClick={()=>jumpTo('ikakabit')}>{catalog?.drop.theme['addon-title']?.trim()||'Ikakabit'} ↗</button>
           {catalog?.drop.is_active===false && <a className="drawer-current-drop" href="/">Back to current drop</a>}
           {shelves.map(shelf => <section className="drawer-shelf" key={shelf.id}>
             <h3><a href={`#${shelf.id}`} onClick={event => {

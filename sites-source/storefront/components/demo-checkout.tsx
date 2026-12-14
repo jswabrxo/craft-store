@@ -1,5 +1,6 @@
 'use client';
 import {BRAND,readStudio} from '@/lib/drop-studio';
+import {CheckoutExtras} from './extras';
 import { CheckoutIcon } from './checkout-icon';
 import { ResumeInfo } from './resume-info';
 import { OrderTracking } from './order-tracking';
@@ -187,6 +188,7 @@ export function DemoCheckout({total,children,removeStockChecks,clearPurchasedCar
  {resumeWarning&&<p className="resume-warning" role="alert" style={{left:resumeWarning.x,top:resumeWarning.y}}>No saved order on this device.</p>}
  {mode==='checkout'&&total>0&&<form id="checkout-request" tabIndex={-1} className="store-form checkout-panel checkout-request" onSubmit={submit}>
    <h3>Order request</h3>
+   <CheckoutExtras busy={busy} total={total}/>
    <div className="checkout-contact"><label>Your name<input name="name" autoComplete="name" required minLength={2} maxLength={100}/></label>
    <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>
    <fieldset className="checkout-social">

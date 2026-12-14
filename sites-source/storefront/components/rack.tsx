@@ -1,6 +1,8 @@
 'use client';
 import {BRAND,readStudio,shapes,safeMedia,imageFrame,defaultMemeShelf,type Studio} from '@/lib/drop-studio';
-import {Brownout,DropCommunity} from './drop-community';
+import {ExtraProgress} from './extras';
+import {onExtrasTab} from '@/lib/cart';
+import {DropCommunity} from './drop-community';
 import {FeaturedRack,ProductSocial} from './featured-rack';
 import {FeaturedCarousel} from './featured-carousel';
 import {featuredSettings} from '@/lib/featured';
@@ -31,11 +33,15 @@ import { ClickDecoration, FloatingStarBubble, HeroSparkles } from './decorations
 import { RackMotion } from './product-motion';
 import RackMenu from './rack-menu';
 export default function Rack() {
-  const { catalog, phase, cartChanges, acceptChanges, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
+  const { catalog, extras, phase, cartChanges, acceptChanges, catalogError, loadingDrop, retryCatalog, colors, cart, count, changeQuantity, position: positionRef } = useRackSession();
   const products=catalog?.products??[];
   const drop=catalog?.drop;
   const studio=readStudio(drop?.theme);
   const memeShelf:NonNullable<Studio['memeShelf']>=studio.memeShelf??defaultMemeShelf;
+  const [showExtras,setShowExtras]=useState(false);
+  const regular=products.filter(p=>!onExtrasTab(p));
+  const extraItems=products.filter(p=>onExtrasTab(p)&&!studio.pictureShelves?.[p.shelf]?.enabled).sort((a,b)=>a.price-b.price);
+  const extraTitle=drop?.theme['addon-title']?.trim()||'Ikakabit';
   const copy=studio.copy??{};
   const settings=featuredSettings(drop?.theme);
   const featured={...settings,cards:settings.cards.filter(card=>!card.product||products.some(p=>p.slug===card.product))};
@@ -140,6 +146,7 @@ export default function Rack() {
     const previous = positionRef.current;
     if (!previous || window.location.href !== previous.url) return;
 
+    if(extraItems.some(p=>p.slug===previous.slug))setShowExtras(true);
     const frame = requestAnimationFrame(() => {
       document.getElementById(previous.focusId ?? `product-link-${previous.slug}`)?.focus({ preventScroll: true });
       window.scrollTo({ top: previous.scrollY, behavior: 'instant' });
@@ -148,6 +155,15 @@ export default function Rack() {
   }, [positionRef]);
 
   function scrollToSection(id: string) {
+    if(id==='ikakabit'||id==='collection'||id.startsWith('shelf-')){
+      setShowExtras(id==='ikakabit');
+      requestAnimationFrame(()=>focusSection(id==='ikakabit'?'collection':id));
+      return;
+    }
+    focusSection(id);
+  }
+
+  function focusSection(id:string){
     if (id === 'cart') { openCart(); return; }
     positionRef.current = null;
     const target = document.getElementById(id);
@@ -225,15 +241,26 @@ export default function Rack() {
         {available.length>0&&<button className="browse" type="button" onClick={()=>{location.href=productPath(available[Math.floor(Math.random()*available.length)].slug,drop);}}>{copy.random||'Bahala Na Si Batman'}</button>}
       </div>
       {drop?.sample_notice?.trim()&&<p className="sample"><LinkedCopy text={drop.sample_notice}/></p>}
-      {studio.brownout?.enabled!==false&&<Brownout key={'brownout-'+drop?.slug} config={studio.brownout??{}}/>}
       <DropResidents key={drop?.slug} studio={studio}/>
     </header>
     {featured.placement==='before-shelves'&&carousel}
     <FeaturedRack key={drop?.slug} likes={likes}/>
     <div className="rack" id="collection" tabIndex={-1}>
       <RackMotion productKey={products.map(p=>p.slug).join(",")} />{catalogError&&<p role="status">{catalogError}</p>}
-      <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(products.length).padStart(2,'0')} OBJECTS</span></div>
-      {(catalog?.shelves??[]).map(shelf=>[shelf.shelf_code,shelf.title,products.filter(p=>p.shelf===shelf.shelf_code)] as const).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
+      <div className="rack-heading flex justify-between items-center"><h2><LinkedCopy text={drop?.theme["rack-heading"]?.trim() || drop?.title}/></h2><span className="mono">{String(showExtras?extraItems.length:regular.length).padStart(2,'0')} OBJECTS</span></div>
+      <nav className="rack-tabs" aria-label="Browse products">
+        <button type="button" aria-pressed={!showExtras} onClick={()=>setShowExtras(false)}>Main shelves</button>
+        <button type="button" aria-pressed={showExtras} onClick={()=>setShowExtras(true)}>{extraTitle}</button>
+      </nav>
+      <section className="shelf drop-shelf extras-shelf" hidden={!showExtras} aria-label={extraTitle}>
+        <ExtraProgress/>
+        {!extraItems.length&&<p>{!catalog?'Loading…':extras?.stocked&&!extras.open?'Meet the requirement above to see the available extras.':'No extras listed for this drop yet.'}</p>}
+        <div className="grid grid-cols-2 gap-3 sm:gap-6">
+          {extraItems.map(item=><RackCard key={item.slug} item={item} liked={likes.includes(item.slug)} toggle={()=>like(item.slug)}/>)}
+        </div>
+      </section>
+      <div hidden={showExtras} className="main-shelves">
+      {(catalog?.shelves??[]).filter(s=>regular.some(p=>p.shelf===s.shelf_code)||studio.pictureShelves?.[s.shelf_code]?.enabled).map(shelf=>[shelf.shelf_code,shelf.title,regular.filter(p=>p.shelf===shelf.shelf_code)] as const).map(([number, title, items]) => <section className="shelf drop-shelf" style={studio.media?.shelf?.hidden||!safeMedia(studio.media?.shelf?.image)?undefined:{backgroundImage:'url('+JSON.stringify(safeMedia(studio.media?.shelf?.image))+')'}} key={number as string} aria-labelledby={`shelf-${number}`}>
         <h3 id={`shelf-${number}`} tabIndex={-1}>{shapes[studio.shapes?.[number as string]??'']&&<span className="shelf-shape" aria-hidden="true">{shapes[studio.shapes![number as string]]}</span>}{title as string}</h3>
         {studio.pictureShelves?.[number]?.enabled&&safeMedia(studio.pictureShelves[number].image)?
           <img src={studio.pictureShelves[number].image} alt={studio.pictureShelves[number].alt||title} className="picture-shelf"/>:
@@ -251,6 +278,7 @@ export default function Rack() {
           </figure>
           <div className="shelf-edge" aria-hidden="true"/>
         </section>}
+      </div>
       <dialog ref={cartDialog} open id="cart-drawer" className="cart-shell" aria-labelledby="cart-title"
         onCancel={event=>{event.preventDefault();closeCart();}}
         onClick={event=>{
@@ -276,6 +304,7 @@ export default function Rack() {
                   onClick={event => removeLine(event.currentTarget.closest('li'), () => changeQuantity(item.slug, color, -quantity))}><span className="button-icon" aria-hidden="true">×</span>Remove</button>
               </li>
             ))}</ul>}
+        <ExtraProgress cartLink={()=>closeCart(()=>scrollToSection('ikakabit'))}/>
         {cartChanges.length>0&&<div className="cart-updates" role="status">
           <strong>Your cart changed</strong>
           {cartChanges.map((text,index)=><p key={index}>{text}</p>)}

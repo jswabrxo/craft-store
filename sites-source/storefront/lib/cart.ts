@@ -26,7 +26,7 @@ export function changeLine(cart:CartLine[],snapshot:Snapshot,slug:string,variant
   const item=snapshot.catalog.products.find(row=>row.slug===slug);
   const color=snapshot.colors[slug]?.find(row=>row.slug===variant);
   if(!item||!color||!Number.isInteger(delta))return cart;
-  if(delta>0&&isExtra(item)&&!extrasOpen(snapshot.catalog,cart))return cart;
+  if(delta>0&&isExtra(item,snapshot.catalog.drop.theme)&&!extrasOpen(snapshot.catalog,cart))return cart;
   const quantity=Math.min(quantityLimit(snapshot.catalog.drop,item,color),(current?.quantity??0)+delta);
   if(quantity<=0)return current?cart.filter(line=>line!==current):cart;
   if(quantity===current?.quantity)return cart;
@@ -59,25 +59,42 @@ export function reconcileCart(cart:CartLine[],previous:Catalog|null,snapshot:Sna
   return {cart:kept,changes};
 }
 
-export function isExtra(item:Product){
-  return /^(stickers?|button[ -]?pins?|add[ -]?ons?)$/i.test(item.type?.trim()??'');
+export function isAnik(item:Product){
+  return /^anik[ -]?aniks?$/i.test(item.type?.trim()??'');
+}
+
+export function isExtra(item:Product,theme:Record<string,string>={}){
+  return /^(stickers?|button[ -]?pins?|add[ -]?ons?|ikakabit)$/i.test(item.type?.trim()??'')
+    || (theme['addon-anik']==='required' && isAnik(item));
+}
+
+export function onExtrasTab(item:Product){
+  return isExtra(item)||isAnik(item);
+}
+
+export function extraProgress(catalog:Catalog,cart:CartLine[]){
+  const theme=catalog.drop.theme;
+  const required=/^[1-9][0-9]?$/.test(theme['addon-bracelets'])?Number(theme['addon-bracelets']):1;
+  const minimum=/^[1-9][0-9]{0,14}$/.test(theme['addon-min'])?Number(theme['addon-min']):0;
+  let cents=0, bracelets=0;
+  for(const line of cart){
+    const item=catalog.products.find(p=>p.slug===line.slug);
+    if(!item||!Number.isSafeInteger(line.quantity)||line.quantity<=0||isExtra(item,theme))continue;
+    if(/^bracelets?$/i.test(item.type?.trim()??''))bracelets+=line.quantity;
+    cents+=Math.round(item.price*100)*line.quantity;
+  }
+  const open=bracelets>=required||(minimum>0&&cents>=minimum*100);
+  const stocked=catalog.products.some(p=>isExtra(p,theme));
+  return {required,minimum,cents,bracelets,open,stocked};
 }
 
 export function extrasOpen(catalog:Catalog,cart:CartLine[]){
-  let cents=0;
-  for(const line of cart){
-    const item=catalog.products.find(p=>p.slug===line.slug);
-    if(!item||line.quantity<=0||isExtra(item))continue;
-    if(/^bracelets?$/i.test(item.type?.trim()??''))return true;
-    cents+=Math.round(item.price*100)*line.quantity;
-  }
-  const min=Number(catalog.drop.theme['addon-min']);
-  return Number.isSafeInteger(min)&&min>0&&cents>=min*100;
+  return extraProgress(catalog,cart).open;
 }
 
 export function visibleCatalog(catalog:Catalog,cart:CartLine[]):Catalog{
   if(extrasOpen(catalog,cart))return catalog;
-  const products=catalog.products.filter(p=>!isExtra(p));
+  const products=catalog.products.filter(p=>!isExtra(p,catalog.drop.theme));
   const shelves=catalog.shelves.filter(s=>products.some(p=>p.shelf===s.shelf_code)||!catalog.products.some(p=>p.shelf===s.shelf_code));
   return {...catalog,products,shelves};
 }

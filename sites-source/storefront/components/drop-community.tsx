@@ -19,7 +19,7 @@ export function Brownout({config}:{config:NonNullable<Studio['brownout']>}) {
   <button type="button" className="browse" aria-pressed={active} onClick={()=>{
    const next=!active;setActive(next);
    try{localStorage.setItem('brownout',next?'on':'off');}catch{}
-  }}>{active?'May kuryente na':'Brownout Mode'}</button>
+  }}>Brownout Mode</button>
   {active&&decoration&&<img className="brownout-decoration" src={decoration} alt=""/>}
  </div>;
 }

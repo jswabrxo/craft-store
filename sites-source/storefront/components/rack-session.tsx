@@ -9,10 +9,11 @@ import { parseGoogleFont, googleFontUrl, fontSuggestions } from '@/lib/theme-fon
 import { loadCatalog, type Drop } from '@/lib/catalog';
 import { loadColors, placeholderColors, type ProductColor } from '@/lib/colors';
 
-import {visibleCatalog,changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
+import {extraProgress,visibleCatalog,changeLine,reconcileCart,salePhase,type CartLine,type Snapshot,type Catalog} from '@/lib/cart';
 
 type RackPosition = { slug: string; scrollY: number; url: string; focusId?: string };
 type RackSession = {
+  extras:ReturnType<typeof extraProgress>|null;
   night:boolean; setNight:(value:boolean)=>void;
   catalog: Catalog|null;
   phase: ReturnType<typeof salePhase>;
@@ -230,7 +231,7 @@ export function RackSessionProvider({ children }: { children: ReactNode }) {
   return (
     <RackSessionContext.Provider value={{
       catalog:catalog?visibleCatalog(catalog,cart):null,catalogError,loadingDrop,retryCatalog:()=>void retryRef.current(),cart,count,changeQuantity,colors,selectedColors,position,
-      night,setNight,phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
+      extras:catalog?extraProgress(catalog,cart):null,night,setNight,phase,cartChanges:changes,verifyCart,acceptChanges:()=>setState(current=>({...current,changes:[]})),
       selectColor: (slug, color) => setSelectedColors(current => ({ ...current, [slug]: color })),
     }}>
       {picture && /^https:\/\//i.test(picture) && <img className="faded-drop-background" src={picture} alt="" aria-hidden="true" style={{opacity: Math.min(40, Math.max(5, opacity))/100}}/>}

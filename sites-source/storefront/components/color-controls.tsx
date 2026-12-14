@@ -37,8 +37,8 @@ export function ColorChooser({ slug, name, options, color, select }: {
     {options.map(option => {
       const count = cart.find(line => line.slug === slug && line.color.slug === option.slug)?.quantity ?? 0;
       const icon=safeMedia(swatches?.[slug+':'+option.slug]);
-      return <button type="button" key={option.slug}
-        style={{ '--swatch':option.swatch_hex,backgroundColor:hex(swatchShades?.[slug+':'+option.slug]) } as CSSProperties}
+      return <button type="button" data-shape={!icon} key={option.slug}
+        style={{ '--swatch':option.swatch_hex,backgroundColor:icon?hex(swatchShades?.[slug+':'+option.slug]):undefined } as CSSProperties}
         aria-label={[option.name,availability(option),count?count+' in cart':''].filter(Boolean).join(', ')} title={option.name+' · '+availability(option)} aria-pressed={option.slug === color.slug}
         onClick={() => select(option.slug)}>
         {icon?<img className="variant-preview-icon" src={icon} alt=""/>:<SwatchShape shape={option.shape}/>} {count > 0 && <span className="swatch-count" aria-hidden="true">{count}</span>}

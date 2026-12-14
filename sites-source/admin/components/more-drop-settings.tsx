@@ -74,14 +74,14 @@ export function MoreDropSettings({studio,save,upload,swatches,area,layout,seed="
  {area==='variants'&&<details open><summary>Variant preview images</summary>
   <label>Variant<select value={variant} onChange={e=>setVariant(e.target.value)}><option value="">Choose a variant</option>{swatches?.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
   {variant&&<>{studio.swatches?.[variant]&&<img src={studio.swatches[variant]} alt="Variant preview" className="studio-art-preview studio-swatch-preview"/>}
-   <div className="star-sample"><span style={{color:swatch,background:studio.swatchShades?.[variant]||'#ffffff'}}>★</span> Product color · {swatch}</div>
-   <label>Preview background shade<input type="color" value={studio.swatchShades?.[variant]||'#ffffff'}
+   <div className="star-sample"><span style={{color:swatch,background:"transparent"}}>★</span> Product color · {swatch}</div>
+   {studio.swatches?.[variant]&&<><label>Uploaded icon background<input type="color" value={studio.swatchShades?.[variant]||'#ffffff'}
     onChange={e=>save({...studio,swatchShades:{...studio.swatchShades,[variant]:e.target.value}})}/></label>
-   {studio.swatchShades?.[variant]&&<button type="button" onClick={()=>save({...studio,swatchShades:{...studio.swatchShades,[variant]:''}})}>Use theme background</button>}
+   {studio.swatchShades?.[variant]&&<button type="button" onClick={()=>save({...studio,swatchShades:{...studio.swatchShades,[variant]:''}})}>Use theme background</button>}</>}
    {file('Upload preview icon',url=>save({...studio,swatches:{...studio.swatches,[variant]:url}}))}
    <button type="button" onClick={()=>save({...studio,swatches:{...studio.swatches,[variant]:''}})}>Use default icon</button>
   </>}
-  <small>The background sits behind the shape. Change its color in Colors & Stock.</small>
+  <small>Shapes use the product swatch from Colors & Stock. Only uploaded icons have a background setting.</small>
  </details>}
  {area==='palette'&&<details open><summary>Brownout Mode · dark palette generator</summary>
   <label><input type="checkbox" checked={brownout.enabled??true} onChange={e=>setBrownout({...brownout,enabled:e.target.checked})}/> Show Brownout toggle</label>
