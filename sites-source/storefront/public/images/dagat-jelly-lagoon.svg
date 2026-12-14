@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<title>Lagoon Jelly Float</title>
+<defs>
+ <radialGradient id="glass" cx=".35" cy=".23" r=".85"><stop stop-color="#fff"/><stop offset=".2" stop-color="#d3fcfa"/><stop offset=".66" stop-color="#39bbca"/><stop offset="1" stop-color="#11657f"/></radialGradient>
+ <linearGradient id="rim" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#92a7b5"/><stop offset=".45" stop-color="#fff"/><stop offset=".8" stop-color="#71889e"/><stop offset="1" stop-color="#f8fffe"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#39bbca"/><stop offset="1" stop-color="#d3fcfa"/></linearGradient>
+ <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".88"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+ <radialGradient id="paper"><stop stop-color="#fff"/><stop offset="1" stop-color="#d3fcfa"/></radialGradient>
+ <path id="spark" d="M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13" fill="white"/>
+ <circle id="pearl" r="10" fill="url(#glass)" stroke="#11657f" stroke-width=".6"/>
+</defs>
+<rect width="240" height="240" fill="url(#paper)"/>
+<g transform="rotate(12 120 120)">
+<g fill="none" stroke="url(#rim)" stroke-width="7"><circle cx="120" cy="38" r="24"/><ellipse cx="120" cy="70" rx="5" ry="14"/></g>
+<g fill="none" stroke="#8195a2" stroke-width="2"><path d="M79 126V184M105 126V213M135 126V196M161 126V175"/></g>
+<use href="#pearl" x="79" y="144"/>
+<circle cx="79" cy="160" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="79" y="176"/>
+<use href="#pearl" x="105" y="144"/>
+<circle cx="105" cy="160" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="105" y="176"/>
+<circle cx="105" cy="192" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="105" y="208"/>
+<use href="#pearl" x="135" y="144"/>
+<circle cx="135" cy="160" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="135" y="176"/>
+<circle cx="135" cy="192" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="161" y="144"/>
+<circle cx="161" cy="160" r="6" fill="url(#rim)"/>
+<use href="#pearl" x="161" y="176"/>
+<path d="M59 126a61 53 0 0 1 122 0q-11 18-25 3q-12 19-25 3q-13 17-26 0q-12 15-24-3q-13 12-22-3Z" fill="url(#glass)" stroke="#11657f" stroke-width="2"/>
+<path d="M75 106Q95 74 128 84" stroke="white" stroke-width="7" stroke-linecap="round" fill="none"/>
+<use href="#spark" x="148" y="103"/>
+<g fill="#11657f"><circle cx="104" cy="114" r="4"/><circle cx="133" cy="114" r="4"/></g>
+<path d="M114 118q5 6 10 0" stroke="#11657f" stroke-width="2.5" fill="none"/></g></svg>

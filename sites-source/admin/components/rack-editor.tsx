@@ -4,7 +4,7 @@ import { api, writeOne, projectUrl, publishableKey } from '@/lib/supabase';
 import {shapes} from '@/lib/drop-studio';
 import { colorImageUrl, type ProductColor } from '@/lib/colors';
 
-type Item = { slug:string; name:string; product_type:string; price_centavos:number; shelf_code:string; status:string };
+type Item = { is_sample?:boolean; slug:string; name:string; product_type:string; price_centavos:number; shelf_code:string; status:string };
 type Color = ProductColor & { product_slug:string; is_visible:boolean };
 
 export function RackEditor({drop, shelves, products, colors, selected, select, token, reload, productEditor, shelfIcons, setShelfIcon}: {
@@ -73,7 +73,7 @@ export function RackEditor({drop, shelves, products, colors, selected, select, t
         const photo=variants.find(c=>c.image_path)?.image_path;
         return <button key={p.slug} type="button" className="editor-tile" aria-pressed={selected===p.slug} onClick={()=>{setDraft(undefined);select(p.slug);}}>
           {photo?<img src={colorImageUrl(photo)} alt="" />:<span className="editor-placeholder">No photo</span>}
-          <strong>{p.name}</strong><small>₱{p.price_centavos/100} · {p.status}</small>
+          <strong>{p.name}</strong><small>₱{p.price_centavos/100} · {p.is_sample?'Sample · ':''}{p.status}</small>
           <span className="editor-swatches">{variants.map(c=><i key={c.slug} title={c.name+' · '+(c.stock_quantity??'No count')} style={{background:c.swatch_hex,opacity:c.is_visible?1:.35}} />)}</span>
         </button>;
       })}

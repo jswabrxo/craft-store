@@ -1,5 +1,5 @@
 import { api } from './supabase';
-export type Product = {featured?:boolean;order_limit?:number|null;slug:string;shelf:string;name:string;type:string;price:number;description?:string;materials?:string;sizing?:string;object_code?:string;drop_slug?:string};
+export type Product = {is_sample?:boolean;featured?:boolean;order_limit?:number|null;slug:string;shelf:string;name:string;type:string;price:number;description?:string;materials?:string;sizing?:string;object_code?:string;drop_slug?:string};
 export type Drop = {slug:string;title:string;brand_name:string;hero_eyebrow:string;hero_copy:string;preorder_details:string;sample_notice:string;about_copy:string;heading_font_key:string;body_font_key:string;heading_font_path?:string;body_font_path?:string;theme:Record<string,string>;preorder_opens_at?:string;preorder_closes_at?:string;is_active:boolean;is_published:boolean};
 export type Shelf = {shelf_code:string;title:string;rack_rank?:number;display_order:number};
 export function dropPath(drop?: Pick<Drop,'slug'|'is_active'>) {

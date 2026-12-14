@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<title>Lilac Tide Star</title>
+<defs>
+ <radialGradient id="glass" cx=".35" cy=".23" r=".85"><stop stop-color="#fff"/><stop offset=".2" stop-color="#f0e9ff"/><stop offset=".66" stop-color="#a18bef"/><stop offset="1" stop-color="#583995"/></radialGradient>
+ <linearGradient id="rim" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#92a7b5"/><stop offset=".45" stop-color="#fff"/><stop offset=".8" stop-color="#71889e"/><stop offset="1" stop-color="#f8fffe"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a18bef"/><stop offset="1" stop-color="#f0e9ff"/></linearGradient>
+ <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".88"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+ <radialGradient id="paper"><stop stop-color="#fff"/><stop offset="1" stop-color="#f0e9ff"/></radialGradient>
+ <path id="spark" d="M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13" fill="white"/>
+ <circle id="pearl" r="10" fill="url(#glass)" stroke="#583995" stroke-width=".6"/>
+</defs>
+<rect width="240" height="240" fill="url(#paper)"/>
+<circle cx="121" cy="126" r="97" fill="#405678" opacity=".21"/>
+<circle cx="120" cy="120" r="97" fill="url(#rim)" stroke="#64787e"/>
+<circle cx="120" cy="120" r="92" fill="url(#glass)" stroke="#583995" stroke-width="2"/>
+<path d="m113 55q4-12 12 0l17 37 43 2q15 2 3 14l-32 28 10 40q3 16-12 8l-34-21-36 21q-15 7-11-9l10-40-32-27q-11-11 3-13l43-3Z" fill="#fff6c9" stroke="#583995" stroke-width="3" stroke-linejoin="round"/>
+<path d="M38 103C57 8 177 13 200 91Q112 54 38 103" fill="url(#shine)"/>
+<path d="M58 170Q94 218 163 192" stroke="#f0e9ff" stroke-width="7" opacity=".66" fill="none" stroke-linecap="round"/>
+<use href="#spark" x="66" y="76"/><use href="#spark" x="180" y="148"/>
+<circle cx="104" cy="122" r="4" fill="#583995"/><circle cx="135" cy="122" r="4" fill="#583995"/>
+<path d="M114 128q6 7 12 0" stroke="#583995" stroke-width="3" fill="none"/></svg>

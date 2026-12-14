@@ -26,6 +26,7 @@ export function ProductDetails({ slug, name: fallbackName, type: fallbackType, p
     <div className="detail-colors"><ColorChooser slug={slug} name={name} options={options} color={color} select={select} /></div>
     <ProductGallery key={color?.slug} type={type} color={color} />
     <div className="product-heading"><h1 className="product-name">{name}</h1><p>{peso(price)}</p></div>
+    {item?.is_sample&&<p className="sample-label">Preview sample · Try it in your cart. Unavailable for orders.</p>}
     <p><LinkedCopy text={item?.description}/></p>
     <p><LinkedCopy text={item?.materials}/></p>{item?.sizing && <p className="product-sizing"><LinkedCopy text={item.sizing}/></p>}
     {type.toLowerCase()==='bracelet'&&<SizeHelper sizing={item?.sizing}/>}

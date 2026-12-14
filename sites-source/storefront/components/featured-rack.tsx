@@ -30,7 +30,7 @@ export function FeaturedRack({likes}:{likes:string[]}){
  const layout=drop.theme.layout;
  const studio=readStudio(drop.theme);
  const config=studio.featuredRack??{};
- const eligible=products.filter(p=>!studio.pictureShelves?.[p.shelf]?.enabled);
+ const eligible=products.filter(p=>!p.is_sample&&!studio.pictureShelves?.[p.shelf]?.enabled);
  const picks=rackPicks(eligible,config.items);
  if(config.hidden||!picks.length)return null;
  const profile=layout==='profile';

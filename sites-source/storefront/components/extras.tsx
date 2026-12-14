@@ -12,9 +12,11 @@ export function ExtraProgress({cartLink}:{cartLink?:()=>void}){
  if(!catalog||!extras)return null;
  const {open,required,minimum,cents,bracelets,stocked}=extras;
  const title=catalog.drop.theme['addon-title']?.trim()||'Ikakabit';
+ const standalone=!open&&catalog.products.some(onExtrasTab);
  if(!stocked&&(!cartLink||!catalog.products.some(onExtrasTab)))return null;
  return <div className="extra-progress" role="status">
-  <div><strong>{title} · {open||!stocked?'Available':'Locked'}</strong>
+  <div><strong>{title} · {open||!stocked?'Available':standalone?'More to unlock':'Locked'}</strong>
+   {standalone&&stocked&&<p>Anik-aniks are available now. Meet the minimum below for the other extras.</p>}
    {stocked&&<p>{bracelets} / {required} {required===1?'bracelet':'bracelets'} in cart{minimum>0&&<> or {peso(cents/100)} / {peso(minimum)} in qualifying items</>}</p>}
   </div>
   {cartLink&&<button type="button" className="extra-action" onClick={cartLink}>View extras</button>}
@@ -30,7 +32,7 @@ function Suggestion({item}:{item:Product}){
  const qty=cart.find(l=>l.slug===item.slug&&l.color.slug===selected.slug)?.quantity??0;
  return <article className="extra-suggestion">
    <div className="extra-photo"><ColorArt type={item.type} color={selected} decorative/></div>
-   <div><strong>{item.name} · {peso(item.price)}</strong>
+   <div><strong>{item.name} · {peso(item.price)}</strong>{item.is_sample&&<small className="sample-label">Preview sample</small>}
     <ColorChooser slug={item.slug} name={item.name} options={available} color={selected} select={select}/>
     <div className="extra-buttons">
      <button type="button" className="extra-action" disabled={phase!=='open'||qty>=quantityLimit(catalog.drop,item,selected)}

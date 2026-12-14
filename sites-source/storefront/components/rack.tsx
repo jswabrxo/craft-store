@@ -296,7 +296,7 @@ export default function Rack() {
             <ul>{cartItems.map(({ item, color, quantity }) => (
               <li className="cart-line" data-line={item.slug+':'+color.slug} data-stock-check={needsCheck(item.slug,color.slug,quantity)} key={`${item.slug}:${color.slug}`}>
                 <div className="cart-thumb"><ColorArt type={item.type} color={color} decorative /></div>
-                <div className="cart-line-info"><strong>{item.name}</strong>
+                <div className="cart-line-info"><strong>{item.name}</strong>{item.is_sample&&<small className="sample-label">Preview sample</small>}
                   <span><i aria-hidden="true" style={{ color: color.swatch_hex }}>★</i> {color.name} · ×{quantity}</span>
                 </div>
                 <div className="cart-line-price"><strong>{peso(item.price * quantity)}</strong>{needsCheck(item.slug,color.slug,quantity)&&<ResumeInfo label="Stock check" message="Availability may need confirmation for this variant."/>}</div>
@@ -402,6 +402,7 @@ function RackCard({ item,liked,toggle }: { liked:boolean;toggle:()=>void; item: 
   const nameplate = <div className="nameplate">
       <Link id={linkId} href={href} onNavigate={() => rememberPosition(linkId)}>{item.name}</Link>{item.featured&&<span className="featured-star"><ResumeInfo label="Featured item" message="This item is featured."/></span>}
       <span>{peso(item.price)}</span>
+      {item.is_sample&&<small className="sample-label">Preview sample</small>}
     </div>;
 
   return <article className="rack-post" onPointerEnter={event => {

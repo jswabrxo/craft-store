@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<title>Sunset Beach.exe</title>
+<defs>
+ <radialGradient id="glass" cx=".35" cy=".23" r=".85"><stop stop-color="#fff"/><stop offset=".2" stop-color="#fff0df"/><stop offset=".66" stop-color="#f18ca9"/><stop offset="1" stop-color="#ad3964"/></radialGradient>
+ <linearGradient id="rim" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#92a7b5"/><stop offset=".45" stop-color="#fff"/><stop offset=".8" stop-color="#71889e"/><stop offset="1" stop-color="#f8fffe"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f18ca9"/><stop offset="1" stop-color="#fff0df"/></linearGradient>
+ <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".88"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+ <radialGradient id="paper"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff0df"/></radialGradient>
+ <path id="spark" d="M0-13Q1-1 10 0Q1 1 0 13Q-1 1-10 0Q-1-1 0-13" fill="white"/>
+ <circle id="pearl" r="10" fill="url(#glass)" stroke="#ad3964" stroke-width=".6"/>
+</defs>
+<rect width="240" height="240" fill="url(#paper)"/>
+<g transform="rotate(-8 120 120)">
+<rect x="25" y="47" width="187" height="142" rx="15" fill="#45607e" opacity=".22"/>
+<rect x="26" y="41" width="186" height="142" rx="14" fill="#ad3964" stroke="white" stroke-width="11"/>
+<rect x="35" y="73" width="168" height="100" fill="url(#sky)"/>
+<circle cx="170" cy="107" r="21" fill="#fff8bd"/>
+<path d="M35 147q42-19 82 0t86 0v26H35Z" fill="#f18ca9"/>
+<path d="M35 151q42 20 82 2t86 2v18H35Z" fill="#ad3964" opacity=".7"/>
+<path d="M35 126q4-12 19-9c-1-17 24-26 33-7q18-2 22 16Z" fill="white"/>
+<g fill="white"><circle cx="43" cy="57" r="4"/><circle cx="56" cy="57" r="4"/><circle cx="69" cy="57" r="4"/></g>
+<path d="m188 51 11 11m0-11-11 11" stroke="white" stroke-width="3"/>
+<use href="#spark" x="125" y="93"/>
+<path d="m151 132 56 38-23 5 12 22-15 8-13-23-17 17Z" fill="white" stroke="white" stroke-width="13" stroke-linejoin="round"/>
+<path d="m151 132 56 38-23 5 12 22-15 8-13-23-17 17Z" fill="white" stroke="#132d50" stroke-width="5"/></g></svg>
